@@ -7,7 +7,7 @@
 **See, change and replay every API call your iOS and Android app makes.**<br/>
 An open-source, Charles-class HTTP(S) debugging proxy for mobile developers: native Mac app, Rust engine, built-in MCP server for AI agents.
 
-[![Download](https://img.shields.io/badge/Download-v0.4.1-6366f1?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/jaintvn/lynkei/releases)
+[![Download](https://img.shields.io/badge/Download-v0.4.2-6366f1?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/jaintvn/lynkei/releases)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827?style=for-the-badge&logo=apple)
 ![Apple Silicon + Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-supported-111827?style=for-the-badge)
 ![Rust](https://img.shields.io/badge/Rust-engine-b7410e?style=for-the-badge&logo=rust&logoColor=white)
@@ -35,6 +35,8 @@ An open-source, Charles-class HTTP(S) debugging proxy for mobile developers: nat
 | 🔐 **Decrypts HTTPS** | HTTP/1.1, HTTP/2, h2c, WebSockets and TLS interception, with plain-language reasons when an app pins its certificate. |
 | 🧰 **Change traffic, don't just watch it** | Breakpoints, mock responses, rewrite rules, DNS spoofing, throttling and more, all from a right-click. |
 | 🧠 **Understands your API** | GraphQL operations, gRPC calls (no `.proto` needed) and analytics events (GA4, Segment, Amplitude, Mixpanel, AppsFlyer) are decoded for you. |
+| 🔬 **Compare two builds** | Record the same flow on the old and the new build and see what changed: calls that now fail, fields that disappeared, slower or bigger responses. Also from the command line, for CI. |
+| 🏷 **Knows which app** | Every call shows the real app behind it, with its bundle id or Android package, and the simulator or phone it came from. |
 | 🤖 **Built for AI agents** | A bundled MCP server lets Claude Code, Cursor or any MCP client connect a device, read traffic and add rules. |
 | 🪶 **Native and fast** | A Rust engine under a SwiftUI app. Crash-safe: your Mac's proxy settings are restored even if Lynkei dies. |
 
@@ -78,14 +80,14 @@ Grab the build for your Mac from the [latest release](https://github.com/jaintvn
 <img src="docs/screenshots/inspector.jpg" alt="Inspector showing a decrypted JSON response" width="860" />
 </div>
 
-- **Compare two builds.** *More → Compare two builds…* (or `lynkei compare before.lynkei after.lynkei`) lines up two captures of the same flow and shows what changed: calls that now fail, JSON fields that disappeared or changed type, new or dropped endpoints, slower or bigger responses, calls made more often. It compares what the server does, never the data, so different accounts and timestamps don't show up as differences. Match by path only to compare staging with production.
+- **Compare two builds.** *More → Compare two builds…* (or `lynkei compare before.lynkei after.lynkei`) lines up two captures of the same flow and shows what changed: calls that now fail, JSON fields that disappeared or changed type, new or dropped endpoints, slower or bigger responses, calls made more often. It compares what the server does, never the data, so different accounts and timestamps don't show up as differences. Match by path only to compare staging with production. The screen lists the sessions you saved or opened lately, so there's rarely a file dialog.
 - **Real app names.** Every call shows the app that made it: its name and bundle id or Android package (found from the app bundle on a Mac or simulator, and from the device itself over `adb`), or just the package when the name isn't known. Never the device name.
 - **Live traffic list** with status, method, type badge, host, device, duration bar and size. Filter by status class, method, content type, device or API version, or group calls by endpoint.
 - **Resizable panels.** Drag the sidebar and inspector edges to give long endpoints room; the table adapts its columns as you resize.
 - **Inspector** with *Overview, Request, Response, Timing* and *Logs* tabs, a full-size body viewer (pretty JSON, search, edit, field view) and one-click **Copy cURL**.
 - **Search language:** `status:5xx host:api path:/v2/* duration:>800ms size:>1MB body:"out of stock" header:x-app-version=3.4 state:failed app:AcmeShop`. Bare words match URLs, headers and bodies. Prefix `-` to negate.
 - **Searchable history** stored in SQLite with full-text search, so yesterday's session is still there.
-- **App and device attribution:** every call shows the program or device that made it.
+- **App and device attribution:** every call shows the app that made it and the device it came from: an iOS Simulator by name, an Android phone or emulator by model, or this Mac.
 - **Favourites** for the endpoints you watch most.
 - **HAR import and export** (HAR 1.2), compatible with browsers and Charles.
 - **Compose and Repeat:** write a request or resend a captured one, edited, up to 200 times, one by one or all at once. Great for retry and race checks.
@@ -147,12 +149,18 @@ Record a flow once (*Rules → Scenarios → Record*), then **replay it offline*
 
 A small pill hugging the notch (a floating pill on Macs without one) shows request rate, held breakpoints and new failures. Expand it to see the latest calls, connect or disconnect devices, toggle **SSL decrypt**, pick a **throttle** preset or flip whole rule kinds on and off. When a breakpoint holds a call, it opens by itself with **Continue**, **Edit…** and **Abort**. It also warns about **certificate pinning**, **failure spikes** and **disconnected devices**.
 
+### 🔌 Per-device control
+
+- **A proxy switch on every connected device.** *Send traffic through Lynkei* turns a device's proxy off (it goes straight to the internet, certificate and connection kept) and back on in a second. Handy when something misbehaves and you want to know whether the proxy is the cause.
+- **Honest status.** The Proxy and Traffic rows check the device's real proxy setting, so a proxy cleared by hand, or lost after a restart, is shown instead of a green "connected". Also available as `lynkei devices proxy <id> on|off` and the `set_device_proxy` MCP tool.
+
 ### 🔒 Certificates, made painless
 
 - **Install on this Mac** from the Connect screen (adds Lynkei's root to your login keychain), or *Help → Install Lynkei Certificate on This Mac…*.
 - **Android over Wi-Fi:** scan a QR code, which opens a page with the certificate and the exact proxy settings. *No cable? Pair with adb* uses Wireless debugging.
 - **iPhone over Wi-Fi:** scan a QR code. Wired iPhones are listed too.
 - **Plain-language TLS help:** when an app rejects Lynkei's certificate (pinning, or a user CA it ignores), the row says so and the banner explains what to do. Apps that can't be decrypted are tunnelled untouched, so they keep working.
+- **Works behind company security gateways.** Lynkei trusts the certificates your Mac trusts, so sites re-signed by a corporate TLS gateway no longer fail with `invalid peer certificate: UnknownIssuer`.
 - **Live Mac proxy status:** warns when a VPN or company profile switches your Mac's proxy off, with a button to turn it back on.
 
 ---
@@ -224,6 +232,9 @@ Trouble? Run `lynkei-mcp doctor`; it prints the binary, engine and socket it fou
 ./target/release/lynkei search status:5xx host:api.acme.com 'duration:>800ms'
 ./target/release/lynkei tail -state:tunneled   # live events
 ./target/release/lynkei devices connect <id>
+./target/release/lynkei devices proxy <id> off   # switch one device's proxy off (and back on)
+./target/release/lynkei search --json > build.jsonl
+./target/release/lynkei compare before.jsonl after.jsonl   # what changed between two builds; exit 2 if something broke
 ./target/release/lynkei throttle 3g
 ./target/release/lynkei breakpoints wait       # block until a call is held
 ./target/release/lynkei system-proxy on        # restored on exit or crash

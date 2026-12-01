@@ -105,6 +105,9 @@ pub struct Transaction {
     /// is not known.
     #[serde(default)]
     pub app_id: Option<String>,
+    /// The iOS Simulator the call came from (its UDID), when it came from one.
+    #[serde(default)]
+    pub client_device: Option<String>,
     /// Ids of the rules that changed or answered this exchange.
     #[serde(default)]
     pub applied_rules: Vec<String>,
@@ -169,6 +172,7 @@ mod tests {
             client_process: None,
             app_name: None,
             app_id: None,
+            client_device: None,
             applied_rules: vec![],
         }
     }

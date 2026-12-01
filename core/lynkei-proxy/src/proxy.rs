@@ -202,6 +202,7 @@ impl ProcSink {
         );
         t.app_name = app.name;
         t.app_id = app.id;
+        t.client_device = entry.device.clone();
         !(forwarded && self.resolves_tunnels && tunnelled.is_none())
     }
 }
@@ -1679,6 +1680,7 @@ fn base_transaction(
         client_process: None,
         app_name: None,
         app_id: None,
+        client_device: None,
         applied_rules: vec![],
     }
 }

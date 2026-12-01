@@ -37,6 +37,7 @@ struct SharedCall: Codable {
     var clientProcess: String?
     var appName: String?
     var appId: String?
+    var clientDevice: String?
     var appliedRules: [String]
 }
 
@@ -86,7 +87,7 @@ enum SessionIO {
                        responseHeaders: headers(t.responseHeaders), requestBodySize: t.requestBodySize, responseBodySize: t.responseBodySize,
                        requestBodyPreview: t.requestBodyPreview, responseBodyPreview: t.responseBodyPreview, clientAddr: t.clientAddr,
                        websocketMessages: t.websocketMessages.map { SharedWs(sent: $0.sent, kind: $0.kind, size: $0.size, preview: $0.preview, atMs: $0.atMs) },
-                       clientProcess: t.clientProcess, appName: t.appName, appId: t.appId, appliedRules: t.appliedRules)
+                       clientProcess: t.clientProcess, appName: t.appName, appId: t.appId, clientDevice: t.clientDevice, appliedRules: t.appliedRules)
         }
         var scenarios: [SharedScenario] = []
         if options.scenarios {
@@ -143,7 +144,7 @@ enum SessionIO {
                 requestBodySize: c.requestBodySize, responseBodySize: c.responseBodySize, requestBodyPreview: c.requestBodyPreview,
                 responseBodyPreview: c.responseBodyPreview, clientAddr: c.clientAddr,
                 websocketMessages: c.websocketMessages.map { FfiWsMessage(sent: $0.sent, kind: $0.kind, size: $0.size, preview: $0.preview, atMs: $0.atMs) },
-                clientProcess: c.clientProcess, appName: c.appName, appId: c.appId, appliedRules: c.appliedRules)
+                clientProcess: c.clientProcess, appName: c.appName, appId: c.appId, clientDevice: c.clientDevice, appliedRules: c.appliedRules)
         }
     }
 

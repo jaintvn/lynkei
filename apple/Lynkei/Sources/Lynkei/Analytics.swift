@@ -123,9 +123,13 @@ enum Analytics {
         return name
     }
 
-    /// The device the call came from.
+    /// Names of the iOS Simulators seen so far (UDID → "iPhone 17 Pro"), set from the device list.
+    nonisolated(unsafe) static var simulatorNames: [String: String] = [:]
+
+    /// The device the call came from: the simulator or the Android device, else this Mac.
     static func deviceLabel(_ t: FfiTransaction) -> String {
         if isForwarded(t) { return androidDevice ?? "Android" }
+        if let udid = t.clientDevice, !udid.isEmpty { return simulatorNames[udid] ?? "iOS Simulator" }
         return "This Mac"
     }
 }

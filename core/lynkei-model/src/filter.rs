@@ -472,6 +472,7 @@ mod tests {
             client_process: None,
             app_name: None,
             app_id: None,
+            client_device: None,
             applied_rules: vec![],
         }
     }

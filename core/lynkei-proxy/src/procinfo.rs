@@ -67,6 +67,8 @@ pub struct ProcEntry {
     /// Display name and bundle id of the app bundle the program runs from (a Mac app, or an iOS
     /// Simulator app), when it runs from one.
     pub bundle: Option<AppIdentity>,
+    /// UDID of the iOS Simulator the program runs in, when it runs in one.
+    pub device: Option<String>,
 }
 
 /// Programs that only relay a phone's connections (`adb reverse`, emulators, SSH tunnels): the app
@@ -95,12 +97,19 @@ pub fn snapshot(lynkei_port: u16) -> HashMap<u16, ProcEntry> {
     parse_lsof_pids(&String::from_utf8_lossy(&o.stdout), lynkei_port)
         .into_iter()
         .map(|(port, (name, pid))| {
-            let bundle = if is_forwarder(&name) {
-                None
+            let (bundle, device) = if is_forwarder(&name) {
+                (None, None)
             } else {
-                bundle_of_pid(pid)
+                process_details(pid)
             };
-            (port, ProcEntry { name, bundle })
+            (
+                port,
+                ProcEntry {
+                    name,
+                    bundle,
+                    device,
+                },
+            )
         })
         .collect()
 }
@@ -137,13 +146,53 @@ pub fn identity_from_plist(json: &str, bundle_dir: &str) -> Option<AppIdentity> 
     (name.is_some() || id.is_some()).then_some(AppIdentity { name, id })
 }
 
+/// The simulator UDID in a `ps -E` line: `… SIMULATOR_UDID=6507CF9D-A8F8-4285-96CF-53780AE0EB92 …`.
+pub fn sim_udid_in(env_line: &str) -> Option<String> {
+    let rest = env_line.split("SIMULATOR_UDID=").nth(1)?;
+    let udid: String = rest.chars().take(36).collect();
+    (udid.len() == 36 && udid.chars().filter(|c| *c == '-').count() == 4).then_some(udid)
+}
+
+/// What a program is: the app bundle it runs from, and the simulator it runs in. Read once per
+/// program and kept for a minute (process ids get reused).
+#[cfg(target_os = "macos")]
+fn process_details(pid: u32) -> (Option<AppIdentity>, Option<String>) {
+    use std::sync::{Mutex, OnceLock};
+    use std::time::{Duration, Instant};
+    type Details = (Option<AppIdentity>, Option<String>);
+    static CACHE: OnceLock<Mutex<HashMap<u32, (Instant, Details)>>> = OnceLock::new();
+    if pid == 0 {
+        return (None, None);
+    }
+    let cache = CACHE.get_or_init(Default::default);
+    if let Some((at, hit)) = cache.lock().unwrap().get(&pid)
+        && at.elapsed() < Duration::from_secs(60)
+    {
+        return hit.clone();
+    }
+    let details = (bundle_of_pid(pid), sim_udid_of_pid(pid));
+    let mut map = cache.lock().unwrap();
+    if map.len() > 4096 {
+        map.clear();
+    }
+    map.insert(pid, (Instant::now(), details.clone()));
+    details
+}
+
+#[cfg(target_os = "macos")]
+fn sim_udid_of_pid(pid: u32) -> Option<String> {
+    let out = std::process::Command::new("/bin/ps")
+        .args(["-E", "-ww", "-p", &pid.to_string(), "-o", "command="])
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    sim_udid_in(&String::from_utf8_lossy(&out.stdout))
+}
+
 #[cfg(target_os = "macos")]
 fn bundle_of_pid(pid: u32) -> Option<AppIdentity> {
     use std::sync::{Mutex, OnceLock};
     static CACHE: OnceLock<Mutex<HashMap<String, Option<AppIdentity>>>> = OnceLock::new();
-    if pid == 0 {
-        return None;
-    }
     let ps = std::process::Command::new("/bin/ps")
         .args(["-p", &pid.to_string(), "-o", "comm="])
         .stdin(std::process::Stdio::null())
@@ -277,5 +326,19 @@ mod tests {
         let app = bundle_of_pid(pid).expect("Finder runs from Finder.app");
         assert_eq!(app.name.as_deref(), Some("Finder"));
         assert_eq!(app.id.as_deref(), Some("com.apple.finder"));
+    }
+
+    #[test]
+    fn the_simulator_is_named_by_its_udid() {
+        let line = "/Library/x/launchd_sim LANG=en_US.UTF-8 SIMULATOR_UDID=6507CF9D-A8F8-4285-96CF-53780AE0EB92 HOME=/Users/x";
+        assert_eq!(
+            sim_udid_in(line).as_deref(),
+            Some("6507CF9D-A8F8-4285-96CF-53780AE0EB92")
+        );
+        assert_eq!(
+            sim_udid_in("/Applications/Safari.app/Contents/MacOS/Safari HOME=/Users/x"),
+            None
+        );
+        assert_eq!(sim_udid_in("SIMULATOR_UDID=short"), None);
     }
 }

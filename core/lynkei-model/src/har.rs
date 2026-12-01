@@ -113,6 +113,9 @@ fn entry(t: &Transaction) -> Value {
     if let Some(id) = &t.app_id {
         e["_appId"] = json!(id);
     }
+    if let Some(d) = &t.client_device {
+        e["_clientDevice"] = json!(d);
+    }
     if let Some(err) = &t.error {
         e["_error"] = json!(err);
     }
@@ -323,6 +326,10 @@ pub fn import(text: &str, first_id: u64) -> Result<Vec<Transaction>, String> {
                 .map(str::to_owned),
             app_name: e.get("_app").and_then(Value::as_str).map(str::to_owned),
             app_id: e.get("_appId").and_then(Value::as_str).map(str::to_owned),
+            client_device: e
+                .get("_clientDevice")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
             applied_rules: vec![],
         });
     }
@@ -366,6 +373,7 @@ mod tests {
             client_process: Some("AcmeShop".into()),
             app_name: Some("Acme Shop".into()),
             app_id: Some("com.acme.shop".into()),
+            client_device: None,
             applied_rules: vec![],
         }
     }

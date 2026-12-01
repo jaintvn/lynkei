@@ -71,6 +71,8 @@ pub struct FfiTransaction {
     pub app_name: Option<String>,
     /// The app's bundle id or Android package, when known.
     pub app_id: Option<String>,
+    /// UDID of the iOS Simulator the request came from, when it came from one.
+    pub client_device: Option<String>,
     /// Ids of the rules that changed or answered this exchange.
     pub applied_rules: Vec<String>,
 }
@@ -127,6 +129,7 @@ impl From<Transaction> for FfiTransaction {
             client_process: t.client_process,
             app_name: t.app_name,
             app_id: t.app_id,
+            client_device: t.client_device,
             applied_rules: t.applied_rules,
         }
     }
@@ -174,6 +177,7 @@ impl From<&FfiTransaction> for Transaction {
             client_process: t.client_process.clone(),
             app_name: t.app_name.clone(),
             app_id: t.app_id.clone(),
+            client_device: t.client_device.clone(),
             applied_rules: t.applied_rules.clone(),
         }
     }
@@ -1563,6 +1567,7 @@ mod tests {
             client_process: None,
             app_name: None,
             app_id: None,
+            client_device: None,
             applied_rules: vec![],
         })
     }

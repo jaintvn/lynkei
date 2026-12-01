@@ -207,6 +207,7 @@ struct TrafficScreen: View {
             }
             Divider()
             Button("Share session…") { SessionIO.share(store: store) }
+            Button("Compare two builds…") { sheets.showCompare = true }
             Button("Connect AI agent…") { sheets.showAgents = true }
             Button("Open session…") { SessionIO.open(store: store) }
             Divider()

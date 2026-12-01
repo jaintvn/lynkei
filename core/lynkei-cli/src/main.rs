@@ -7,6 +7,7 @@
 //!   lynkei rules check <file> | push <file> | pull
 //!   lynkei proxy start [--port 8888] | stop
 //!   lynkei system-proxy on | off | status
+//!   lynkei compare <before> <after> [--ignore-host] [--all] [--json]
 //!   lynkei devices [list] | connect <id> | proxy <id> on|off | disconnect <id>
 //!
 //! Standalone:
@@ -108,6 +109,7 @@ async fn main() -> Result<()> {
         "get" => get(&args).await,
         "status" | "search" | "tail" | "rules" | "breakpoints" | "decrypt" | "throttle"
         | "proxy" | "system-proxy" | "devices" => control(&args, &data_dir).await,
+        "compare" => compare(&args),
         "ca" => {
             let provider = Arc::new(rustls::crypto::ring::default_provider());
             let ca = lynkei_proxy::ca::CertAuthority::load_or_create(&data_dir, provider)?;
@@ -633,4 +635,45 @@ fn truncate(s: &str, n: usize) -> String {
     } else {
         format!("{}…", s.chars().take(n - 1).collect::<String>())
     }
+}
+
+/// `lynkei compare before.lynkei after.lynkei`: what changed between two captures of the same flow.
+fn compare(args: &Args) -> Result<()> {
+    let (Some(a), Some(b)) = (args.positional.first(), args.positional.get(1)) else {
+        anyhow::bail!(
+            "usage: lynkei compare <before> <after> [--ignore-host] [--all] [--json]\n\
+             Each is a .lynkei session (File → Share Session) or a HAR file."
+        );
+    };
+    let load = |p: &str| -> Result<lynkei_model::capture::Capture> {
+        let text = std::fs::read_to_string(p).with_context(|| format!("reading {p}"))?;
+        lynkei_model::capture::load(&text).map_err(|e| anyhow::anyhow!("{p}: {e}"))
+    };
+    let (ca, cb) = (load(a)?, load(b)?);
+    let label = |c: &lynkei_model::capture::Capture, p: &str| {
+        c.name.clone().unwrap_or_else(|| {
+            std::path::Path::new(p)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| p.to_string())
+        })
+    };
+    let report = lynkei_model::diff::compare(
+        &ca.calls,
+        &cb.calls,
+        &label(&ca, a),
+        &label(&cb, b),
+        &lynkei_model::diff::Options {
+            ignore_host: args.flags.contains("ignore-host"),
+        },
+    );
+    if args.flags.contains("json") {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        print!("{}", report.to_text(args.flags.contains("all")));
+    }
+    if report.summary.breaking > 0 {
+        std::process::exit(2);
+    }
+    Ok(())
 }

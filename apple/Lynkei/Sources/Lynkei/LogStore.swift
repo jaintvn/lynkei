@@ -100,11 +100,18 @@ final class LogStore {
         return lines.filter { $0.timeMs >= from && $0.timeMs <= to }
     }
 
-    /// True when the log line comes from the app that made the call (names compared loosely: `AcmeShop` / `AcmeShop.debug`).
-    static func isFromApp(_ line: LogLine, app: String) -> Bool {
-        let p = line.process.lowercased(), a = app.lowercased()
-        guard !p.isEmpty, !a.isEmpty else { return false }
-        return p.contains(a) || a.contains(p)
+    /// True when the log line comes from the app that made the call: by package or bundle id, by the program's name
+    /// on this Mac (`AcmeShop`), or loosely by the app's name (`Acme Shop` / `AcmeShop.debug`).
+    static func isFromApp(_ line: LogLine, tx: FfiTransaction) -> Bool {
+        let p = line.process.lowercased()
+        guard !p.isEmpty else { return false }
+        func same(_ s: String?) -> Bool {
+            guard let a = s?.lowercased().replacingOccurrences(of: " ", with: ""), !a.isEmpty else { return false }
+            return p == a || p.contains(a) || (a.contains(p) && p.count > 3)
+        }
+        if same(tx.appId) { return true }
+        if let proc = tx.clientProcess, !Analytics.isForwarded(tx), same(proc) { return true }
+        return same(tx.appName)
     }
 }
 
@@ -184,6 +191,7 @@ private final class LogStream: @unchecked Sendable {
         let re = try? NSRegularExpression(pattern: #"^\s*(\d+\.\d+)\s+(\d+)\s+\d+\s+([VDIWEF])\s+(.*?)\s*:\s(.*)$"#)
         var names: [String: String] = [:]
         var refreshedAt = Date.distantPast
+        var clockOffsetMs: Double?
         return LogStream(executable: adb, arguments: ["-s", serial, "logcat", "-v", "threadtime", "-v", "epoch", "-T", "1"]) { text in
             guard let m = re?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
             func g(_ i: Int) -> String { Range(m.range(at: i), in: text).map { String(text[$0]) } ?? "" }
@@ -193,7 +201,9 @@ private final class LogStream: @unchecked Sendable {
                 refreshedAt = Date()
             }
             let level = g(3) == "F" ? "E" : g(3)
-            return LogLine(id: 0, timeMs: (Double(g(1)) ?? 0) * 1000, level: level, process: names[pid] ?? g(4),
+            // The phone's clock can be off by minutes; line the log up with this Mac's clock.
+            if clockOffsetMs == nil { clockOffsetMs = AdbLogs.clockOffsetMs(serial: serial) }
+            return LogLine(id: 0, timeMs: (Double(g(1)) ?? 0) * 1000 + (clockOffsetMs ?? 0), level: level, process: names[pid] ?? g(4),
                            message: "\(g(4)): \(g(5))", device: serial)
         }
     }
@@ -229,6 +239,17 @@ enum AdbLogs {
         }
     }
 
+    /// How far the device's clock is behind this Mac's, in ms. Differences under a couple of seconds are
+    /// measurement noise (the clock is read to the second) and count as zero.
+    static func clockOffsetMs(serial: String) -> Double {
+        let before = Date().timeIntervalSince1970
+        let out = run(["-s", serial, "shell", "date", "+%s"]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let after = Date().timeIntervalSince1970
+        guard let device = Double(out) else { return 0 }
+        let offset = ((before + after) / 2 - device) * 1000
+        return abs(offset) < 2500 ? 0 : offset.rounded()
+    }
+
     /// pid → process name (the package, for apps).
     static func processNames(serial: String) -> [String: String] {
         var map: [String: String] = [:]
@@ -246,6 +267,7 @@ struct LogsTab: View {
     let tx: FfiTransaction
     private let logs = LogStore.shared
     @AppStorage("logsAppOnly") private var appOnly = true
+    @AppStorage("logsProblemsOnly") private var problemsOnly = false
 
     private enum Item: Identifiable {
         case line(LogLine)
@@ -267,9 +289,13 @@ struct LogsTab: View {
     var body: some View {
         let app = Analytics.appName(tx)
         let all = logs.around(tx)
-        let mine = all.filter { LogStore.isFromApp($0, app: app) }
+        let appKnown = tx.appName != nil || tx.appId != nil || (tx.clientProcess != nil && !Analytics.isForwarded(tx))
+        let mine = appKnown ? all.filter { LogStore.isFromApp($0, tx: tx) } : []
         let usingApp = appOnly && !mine.isEmpty
-        let shown = Array((usingApp ? mine : all).prefix(400))
+        let scope = usingApp ? mine : all
+        let problems = scope.filter { $0.level == "E" || $0.level == "W" }
+        let errors = scope.filter { $0.level == "E" }.count
+        let shown = Array((problemsOnly ? problems : scope).prefix(400))
         let start = Double(tx.startedAtMs), end = Double(tx.startedAtMs + tx.durationMs)
         let items = (shown.map(Item.line) + [
             .marker(id: "start", timeMs: start, text: "▶ \(tx.method) \(tx.host) sent"),
@@ -277,13 +303,22 @@ struct LogsTab: View {
         ]).sorted { $0.timeMs < $1.timeMs }
 
         return VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            HStack(spacing: 8) {
                 Text("Logs within 2 s of this call · \(logs.sources.joined(separator: ", "))")
                     .font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
-                Spacer()
-                Toggle("Only \(app)", isOn: $appOnly).toggleStyle(.switch).controlSize(.small).font(.system(size: 12))
+                Spacer(minLength: 0)
+                if errors > 0 {
+                    Text("\(errors) error\(errors == 1 ? "" : "s")").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.s5xx)
+                        .fixedSize()
+                }
             }
-            if appOnly && mine.isEmpty && !all.isEmpty {
+            HStack(spacing: 16) {
+                Toggle("Errors and warnings", isOn: $problemsOnly).lineLimit(1).fixedSize()
+                if appKnown { Toggle("Only \(app)", isOn: $appOnly).lineLimit(1) }
+                Spacer(minLength: 0)
+            }
+            .toggleStyle(.switch).controlSize(.small).font(.system(size: 12))
+            if appKnown && appOnly && mine.isEmpty && !all.isEmpty {
                 Text("No lines from \(app) in this window, so all processes are shown.").font(.system(size: 11.5)).foregroundStyle(Theme.faint)
             }
             if shown.isEmpty {

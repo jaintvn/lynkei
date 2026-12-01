@@ -97,6 +97,8 @@ pub(crate) struct Shared {
     /// Hosts that refused Lynkei's certificate this run; tunneled untouched from then on.
     learned_passthrough: std::sync::Mutex<std::collections::HashSet<String>>,
     procs: Arc<ProcCache>,
+    /// New loopback connections, in accept order, for the Android app lookup.
+    app_queue: Option<tokio::sync::mpsc::UnboundedSender<u16>>,
     listen_port: u16,
     rules: RulesHook,
     breaks: Breakpoints,
@@ -105,14 +107,20 @@ pub(crate) struct Shared {
 /// Client port → program, filled from `lsof` snapshots (see `procinfo`).
 #[derive(Default)]
 struct ProcCache {
-    map: std::sync::Mutex<std::collections::HashMap<u16, String>>,
+    map: std::sync::Mutex<std::collections::HashMap<u16, crate::procinfo::ProcEntry>>,
+    /// The Android app behind connections that came through an `adb` tunnel (client port → app).
+    tunnelled: std::sync::Mutex<std::collections::HashMap<u16, lynkei_model::app::AppIdentity>>,
     /// Lets one lookup at a time run `lsof`; the others find the result in the cache afterwards.
     refresh: tokio::sync::Mutex<()>,
 }
 
 impl ProcCache {
-    fn get(&self, port: u16) -> Option<String> {
+    fn get(&self, port: u16) -> Option<crate::procinfo::ProcEntry> {
         self.map.lock().unwrap().get(&port).cloned()
+    }
+
+    fn tunnelled(&self, port: u16) -> Option<lynkei_model::app::AppIdentity> {
+        self.tunnelled.lock().unwrap().get(&port).cloned()
     }
 
     async fn resolve(&self, client_port: u16, lynkei_port: u16) {
@@ -129,18 +137,74 @@ impl ProcCache {
         let mut map = self.map.lock().unwrap();
         if map.len() > 8192 {
             map.clear(); // ports are reused; stale names must not outlive their connections
+            self.tunnelled.lock().unwrap().clear();
         }
         map.extend(found);
     }
 }
 
-/// Fills `client_process` from the cache. If the lookup has not finished when a transaction ends
-/// (it takes a few tens of milliseconds, a fast request can finish first), the finished transaction
-/// is sent again with the name once it is known. Consumers replace a row by its id.
+/// Matches each new tunnelled connection with the Android app behind it, one at a time and in the
+/// order the connections were accepted (the device lists its sockets oldest first).
+fn spawn_app_worker(
+    procs: Arc<ProcCache>,
+    resolver: Arc<dyn lynkei_model::app::AppResolver>,
+    lynkei_port: u16,
+) -> tokio::sync::mpsc::UnboundedSender<u16> {
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<u16>();
+    tokio::spawn(async move {
+        while let Some(port) = rx.recv().await {
+            procs.resolve(port, lynkei_port).await;
+            let Some(entry) = procs.get(port) else {
+                continue;
+            };
+            if !crate::procinfo::is_forwarder(&entry.name) {
+                continue;
+            }
+            let resolver = resolver.clone();
+            let found = tokio::task::spawn_blocking(move || resolver.identify(port))
+                .await
+                .ok()
+                .flatten();
+            if let Some(app) = found {
+                procs.tunnelled.lock().unwrap().insert(port, app);
+            }
+        }
+    });
+    tx
+}
+
+/// Fills `client_process` and the app (`app_name`, `app_id`) from the cache. If the lookup has not
+/// finished when a transaction ends (it takes a few tens of milliseconds, a fast request can finish
+/// first), the finished transaction is sent again once it is known. Consumers replace a row by its id.
 struct ProcSink {
     inner: Arc<dyn EventSink>,
     procs: Arc<ProcCache>,
     lynkei_port: u16,
+    /// Whether Android connections get looked up on the device (so they are worth waiting for).
+    resolves_tunnels: bool,
+}
+
+impl ProcSink {
+    /// Fills what is known; returns whether there is nothing more to wait for.
+    fn fill(&self, t: &mut Transaction, port: u16) -> bool {
+        let Some(entry) = self.procs.get(port) else {
+            return false;
+        };
+        let forwarded = crate::procinfo::is_forwarder(&entry.name);
+        let tunnelled = self.procs.tunnelled(port);
+        t.client_process = Some(entry.name.clone());
+        let app = lynkei_model::app::combine(
+            entry.bundle.as_ref(),
+            tunnelled.as_ref(),
+            &t.request_headers,
+            Some(&entry.name),
+            forwarded,
+        );
+        t.app_name = app.name;
+        t.app_id = app.id;
+        t.client_device = entry.device.clone();
+        !(forwarded && self.resolves_tunnels && tunnelled.is_none())
+    }
 }
 
 impl EventSink for ProcSink {
@@ -157,23 +221,46 @@ impl EventSink for ProcSink {
         let Some(port) = loopback_port.filter(|_| t.client_process.is_none()) else {
             return self.inner.on_transaction(t);
         };
-        if let Some(name) = self.procs.get(port) {
-            t.client_process = Some(name);
+        if self.fill(&mut t, port) {
             return self.inner.on_transaction(t);
         }
         let finished = t.state != TransactionState::InProgress;
         self.inner.on_transaction(t.clone());
         if finished {
-            let (procs, inner, lynkei_port) =
-                (self.procs.clone(), self.inner.clone(), self.lynkei_port);
+            let this = ProcSink {
+                inner: self.inner.clone(),
+                procs: self.procs.clone(),
+                lynkei_port: self.lynkei_port,
+                resolves_tunnels: self.resolves_tunnels,
+            };
             tokio::spawn(async move {
-                procs.resolve(port, lynkei_port).await;
-                if let Some(name) = procs.get(port) {
-                    t.client_process = Some(name);
-                    inner.on_transaction(t);
+                this.procs.resolve(port, this.lynkei_port).await;
+                // The device lookup can take a moment (and queues behind other new connections).
+                for _ in 0..30 {
+                    if this.fill(&mut t, port) {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                if t.client_process.is_some() {
+                    this.inner.on_transaction(t);
                 }
             });
         }
+    }
+}
+
+/// For calls ProcSink did not name (phones over Wi-Fi, other systems): the app from the request itself.
+struct AppSink(Arc<dyn EventSink>);
+
+impl EventSink for AppSink {
+    fn on_transaction(&self, mut t: Transaction) {
+        if t.app_name.is_none() && t.app_id.is_none() {
+            let app = lynkei_model::app::from_headers(&t.request_headers);
+            t.app_name = app.name;
+            t.app_id = app.id;
+        }
+        self.0.on_transaction(t);
     }
 }
 
@@ -381,11 +468,21 @@ pub async fn start(cfg: ProxyConfig, sink: Arc<dyn EventSink>) -> Result<ProxyHa
     let listener = bind_with_fallback(cfg.listen, cfg.port_fallback).await?;
     let local_addr = listener.local_addr()?;
     let procs: Arc<ProcCache> = Arc::default();
+    let sink: Arc<dyn EventSink> = Arc::new(AppSink(sink));
+    let app_queue = match (&cfg.app_resolver, cfg.identify_client_process) {
+        (Some(r), true) => Some(spawn_app_worker(
+            procs.clone(),
+            r.0.clone(),
+            local_addr.port(),
+        )),
+        _ => None,
+    };
     let sink: Arc<dyn EventSink> = if cfg.identify_client_process {
         Arc::new(ProcSink {
             inner: sink,
             procs: procs.clone(),
             lynkei_port: local_addr.port(),
+            resolves_tunnels: app_queue.is_some(),
         })
     } else {
         sink
@@ -399,6 +496,7 @@ pub async fn start(cfg: ProxyConfig, sink: Arc<dyn EventSink>) -> Result<ProxyHa
         cfg,
         learned_passthrough: Default::default(),
         procs,
+        app_queue,
         listen_port: local_addr.port(),
         rules: RulesHook::default(),
         breaks: Breakpoints::default(),
@@ -526,6 +624,9 @@ async fn serve_client(shared: Arc<Shared>, stream: TcpStream, peer: SocketAddr) 
         // In the background: the name is attached when the transaction is recorded.
         let (procs, port, lynkei_port) = (shared.procs.clone(), peer.port(), shared.listen_port);
         tokio::spawn(async move { procs.resolve(port, lynkei_port).await });
+        if let Some(queue) = &shared.app_queue {
+            let _ = queue.send(port);
+        }
     }
     let svc = service_fn(move |req| {
         let shared = shared.clone();
@@ -1577,6 +1678,9 @@ fn base_transaction(
         client_addr: peer.to_string(),
         websocket_messages: vec![],
         client_process: None,
+        app_name: None,
+        app_id: None,
+        client_device: None,
         applied_rules: vec![],
     }
 }

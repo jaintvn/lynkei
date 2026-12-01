@@ -63,6 +63,18 @@ pub struct ProxyConfig {
     pub identify_client_process: bool,
     /// Extra trusted roots for upstream servers (tests, corporate CAs).
     pub extra_upstream_roots: Vec<CertificateDer<'static>>,
+    /// Finds the Android app behind a connection that came through an `adb` tunnel.
+    pub app_resolver: Option<SharedResolver>,
+}
+
+/// An [`AppResolver`](lynkei_model::app::AppResolver) that can sit in a `Debug` config.
+#[derive(Clone)]
+pub struct SharedResolver(pub std::sync::Arc<dyn lynkei_model::app::AppResolver>);
+
+impl std::fmt::Debug for SharedResolver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("AppResolver")
+    }
 }
 
 impl ProxyConfig {
@@ -79,6 +91,7 @@ impl ProxyConfig {
             auto_passthrough: true,
             identify_client_process: cfg!(target_os = "macos"),
             extra_upstream_roots: vec![],
+            app_resolver: None,
         }
     }
 

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lynkei · Every network call your mobile app makes</title>
+<meta name="description" content="Lynkei is a free, open-source Mac proxy for iOS and Android developers. Capture, decrypt, mock and compare HTTPS traffic from simulators, emulators and phones, by hand or through your AI agent.">
+<meta name="theme-color" content="#0e1018">
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="canonical" href="https://jaintvn.github.io/lynkei/">
+<meta property="og:title" content="Lynkei · Every network call your mobile app makes">
+<meta property="og:description" content="Lynkei is a free, open-source Mac proxy for iOS and Android developers. Capture, decrypt, mock and compare HTTPS traffic from simulators, emulators and phones, by hand or through your AI agent.">
+<meta property="og:image" content="https://jaintvn.github.io/lynkei/assets/social-card.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="28" height="28">Lynkei <span class="ver">v0.4.2</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="index.html#features">Features</a>
+      <a href="docs/index.html">Tutorials</a>
+      <a href="docs/mcp.html">AI agents</a>
+      <a href="docs/troubleshooting.html">Help</a>
+    </nav>
+    <div class="header-actions">
+      <a class="gh" href="https://github.com/jaintvn/lynkei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span>GitHub</span></a>
+      <a class="btn btn-primary" href="index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="download">
+  <div class="wrap">
+    <h1>Every network call your mobile app makes.</h1>
+    <p class="lede">Lynkei is a native Mac proxy for iOS and Android. Capture, decrypt, mock and compare HTTPS traffic from simulators, emulators and USB phones, by hand or through your AI agent.</p>
+    <ul class="facts">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Free and open source, Apache-2.0</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>macOS 14 or later, Apple silicon and Intel</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>No account; traffic stays on your Mac</li>
+    </ul>
+    <div class="cta">
+      <a class="btn btn-primary btn-lg" href="https://github.com/jaintvn/lynkei/releases/latest/download/Lynkei-mac-apple-silicon.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download for Apple silicon</a>
+      <a class="btn btn-ghost btn-lg" href="https://github.com/jaintvn/lynkei/releases/latest/download/Lynkei-mac-intel.zip">Intel build</a>
+      <span class="cta-note">v0.4.2 · not notarized yet: <a href="docs/install.html#first-launch">first-launch steps</a></span>
+    </div>
+    <figure class="shot"><img src="assets/shots/traffic.webp" alt="Lynkei traffic list with calls from a demo shop app on an Android emulator, and the failing checkout call open in the inspector" width="1600" height="862" fetchpriority="high"></figure>
+    <p class="caption">A demo shop app on an Android emulator. Its checkout call fails with a 503, and the inspector shows why.</p>
+  </div>
+</section>
+
+<section class="band band-alt">
+  <div class="wrap split">
+    <div class="copy">
+      <h2>One switch per device. Nothing left behind.</h2>
+      <p class="big">Lynkei sets the proxy and installs its certificate on each simulator, emulator or phone. Turn capture off for one device and it goes straight to the internet, while the others keep recording.</p>
+      <a class="more" href="docs/connect.html">Connect a device</a>
+    </div>
+    <div class="media"><figure class="shot"><img src="assets/shots/connect.webp" alt="Connect a device: the This Mac certificate card and a connected Android emulator with its Send traffic through Lynkei switch" width="1290" height="870" loading="lazy"></figure></div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Built for apps on devices.</h2>
+      <p>Every feature has a tutorial with screenshots from the app.</p>
+    </div>
+    <div class="features"><a class="feature" href="docs/connect.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Connect a device</h3><p>Simulators, emulators and USB Android phones get the proxy and the certificate in one click. Real iPhones get a setup page.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/device-proxy.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg>Per-device proxy switch</h3><p>Pause capture on one device without touching the rest. No phone left pointing at a closed proxy.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/app-names.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Real app names</h3><p>Every call shows the app that made it, from the Mac, the simulator or the Android package.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/device-logs.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Device logs beside requests</h3><p>What the app logged around a call, from the simulator or logcat, filtered to the app.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/compare.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12M18 9v12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9c0 5-12 2-12 6"/></svg>Compare two builds</h3><p>Calls that now fail, fields lost or retyped, endpoints added or dropped, slower or bigger responses.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/scenarios.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg>Scenarios</h3><p>Record a flow once and replay it with no server, for demos and UI tests.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/rules.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Rules and breakpoints</h3><p>Mock, rewrite, redirect, block, slow down, or hold a call and edit it before it goes on.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/mcp.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg>AI agents</h3><p>A built-in MCP server and a skill that takes an agent from install to the failing call.</p><span class="go">Read the tutorial</span></a></div>
+  </div>
+</section>
+
+<section class="band band-alt">
+  <div class="wrap split">
+    <div class="copy">
+      <h2>What did the new build change?</h2>
+      <p class="big">Record the same flow on two builds. Lynkei lines up the endpoints and reports calls that now fail, fields that disappeared or changed type, and responses that got slower or bigger. It compares the shape of the API, never your data, and the command line can fail a CI build on it.</p>
+      <a class="more" href="docs/compare.html">Compare two builds</a>
+    </div>
+    <div class="media"><figure class="term"><div class="term-bar"><span>Terminal · real output from two demo builds</span></div><pre id="home-compare"><span class="t-dim">$</span> lynkei compare acme-shop-1.0.lynkei acme-shop-2.0.lynkei
+Acme Shop 1.0 → Acme Shop 2.0
+5 calls in 5 endpoints → 5 calls in 5 endpoints
+4 breaking · 1 warnings · 1 new · 1 gone · 0 unchanged
+
+<span class="t-red">[BREAKING]</span> GET 192.168.0.182/v2/cart
+   <span class="t-red">✗</span> Response no longer has: currency
+
+<span class="t-red">[BREAKING]</span> GET 192.168.0.182/v2/products
+   <span class="t-red">✗</span> Response types changed: items[].price (number → string)
+   · Response now also has: items[].badge, items[].description
+   · New query parameters: sort
+   <span class="t-amber">!</span> Slower: typical 0 ms → 607 ms
+   <span class="t-amber">!</span> Bigger response: 185 B → 11.7 KB
+
+<span class="t-red">[BREAKING]</span> POST 192.168.0.182/v2/checkout
+   <span class="t-red">✗</span> Now failing: 503 (1 of 1 calls); before: 200
+   <span class="t-red">✗</span> Response no longer has: orderId, status
+
+<span class="t-amber">[warning ]</span> GET 192.168.0.182/v2/banner
+   <span class="t-amber">!</span> Not called in the new capture (was 1 call(s))
+
+<span class="t-acc">[info    ]</span> GET 192.168.0.182/v2/recommendations
+   · New endpoint, 1 call(s)</pre></figure></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap split" id="agents">
+    <div class="copy">
+      <h2>Your AI agent can drive it too.</h2>
+      <p class="big">Lynkei runs an MCP server on this Mac. Claude Code and other agents can connect devices, search traffic, add mocks and compare builds. The Lynkei skill takes an agent from install to the first captured call.</p>
+      <figure class="term"><div class="term-bar"><span>Claude Code</span><button type="button" class="copybtn" data-copy="home-mcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="home-mcp">claude mcp add --transport http lynkei http://127.0.0.1:8890/mcp</pre></figure>
+      <a class="more" href="docs/mcp.html">Connect an AI agent</a>
+    </div>
+    <div class="media">
+      <figure class="chat" style="margin:0">
+        <p class="ask">Checkout fails on the Android emulator. Why?</p>
+        <ul class="tools">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>list_devices · sdk gphone64 arm64, connected</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>search_traffic "app:AcmeShop status:5xx" · 1 call</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>get_transaction · POST /v2/checkout</li>
+        </ul>
+        <p class="answer"><code>POST /v2/checkout</code> returns <span class="t-red">503</span> with <code>"error": "payment_provider_timeout"</code>. The app logged the same failure, so the problem is the payment provider behind the server, not the app.</p>
+      </figure>
+      <p class="caption">An example of an agent using Lynkei's tools on the demo app.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band band-alt" id="limits">
+  <div class="wrap section" style="padding-top:clamp(64px,8vw,96px);padding-bottom:clamp(64px,8vw,96px)">
+    <div class="section-head"><h2>What Lynkei can't see yet</h2></div>
+    <ul class="limits">
+      <li><strong>Apps that ignore the proxy.</strong>Some Flutter, React Native and custom networking stacks skip the system proxy.</li>
+      <li><strong>Pinned certificates.</strong>Lynkei flags pinning and lets the app keep working, but no proxy can decrypt a pinned app.</li>
+      <li><strong>Real iPhones over a cable.</strong>iPhones join over Wi-Fi, set up by hand, and are named from the user agent only.</li>
+    </ul>
+    <a class="more" href="docs/limits.html">All known limits</a>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="22" height="22" style="width:22px;height:22px">Lynkei</a>
+    <a href="https://github.com/jaintvn/lynkei/blob/main/LICENSE">Apache-2.0</a>
+    <a href="https://github.com/jaintvn/lynkei">Source on GitHub</a>
+    <a href="https://github.com/jaintvn/lynkei/releases">Releases</a>
+    <a href="https://github.com/jaintvn/lynkei/issues">Report a problem</a>
+    <span class="push">No account. Your traffic stays on your Mac.</span>
+  </div>
+</footer>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

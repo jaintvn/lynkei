@@ -15,6 +15,8 @@ An open-source, Charles-class HTTP(S) debugging proxy for mobile developers: nat
 ![MCP](https://img.shields.io/badge/MCP-agent%20ready-10b981?style=for-the-badge)
 [![License](https://img.shields.io/badge/License-Apache%202.0-2563eb?style=for-the-badge)](LICENSE)
 
+### 🌐 [**Website and tutorials: jaintvn.github.io/lynkei**](https://jaintvn.github.io/lynkei/)
+
 [**Download**](#-download) · [**Features**](#-everything-lynkei-does) · [**Connect an AI agent**](#-connect-an-ai-agent) · [**Quick start**](#-quick-start) · [**Full guide**](docs/GUIDE.md)
 
 <br/>

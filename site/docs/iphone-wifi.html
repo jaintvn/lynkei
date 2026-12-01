@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real iPhone on Wi-Fi · Lynkei</title>
+<meta name="description" content="A real iPhone or iPad can&#x27;t be set up over a cable, so it joins over Wi-Fi with a proxy setting and a certificate profile.">
+<meta name="theme-color" content="#0e1018">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://jaintvn.github.io/lynkei/docs/iphone-wifi.html">
+<meta property="og:title" content="Real iPhone on Wi-Fi · Lynkei">
+<meta property="og:description" content="A real iPhone or iPad can&#x27;t be set up over a cable, so it joins over Wi-Fi with a proxy setting and a certificate profile.">
+<meta property="og:image" content="https://jaintvn.github.io/lynkei/assets/social-card.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header docs-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="28" height="28">Lynkei <span class="brand-sub">/ docs</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../docs/index.html" aria-current="page">Tutorials</a>
+      <a href="../docs/mcp.html">AI agents</a>
+      <a href="../docs/troubleshooting.html">Help</a>
+    </nav>
+    <div class="header-actions">
+      <a class="gh" href="https://github.com/jaintvn/lynkei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span>GitHub</span></a>
+      <a class="btn btn-primary" href="../index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+<nav class="sidebar" aria-label="Tutorials"><details open><summary>All tutorials</summary><div class="groups">
+<h2>Get started</h2><ul>
+<li><a href="install.html">Install and first launch</a></li>
+<li><a href="connect.html">Connect a device</a></li>
+<li><a href="iphone-wifi.html" aria-current="page">Real iPhone on Wi-Fi</a></li>
+</ul>
+<h2>Features</h2><ul>
+<li><a href="device-proxy.html">Per-device proxy switch</a></li>
+<li><a href="app-names.html">App names and search</a></li>
+<li><a href="device-logs.html">Device logs</a></li>
+<li><a href="compare.html">Compare two builds</a></li>
+<li><a href="scenarios.html">Scenarios</a></li>
+<li><a href="rules.html">Rules and breakpoints</a></li>
+</ul>
+<h2>AI agents</h2><ul>
+<li><a href="agent-skill.html">The Lynkei skill</a></li>
+<li><a href="mcp.html">MCP server</a></li>
+<li><a href="cli.html">Command line</a></li>
+</ul>
+<h2>Help</h2><ul>
+<li><a href="troubleshooting.html">Troubleshooting</a></li>
+<li><a href="limits.html">Known limits</a></li>
+</ul>
+</div></details></nav>
+<main class="article" id="main">
+<p class="crumbs"><a href="index.html">Tutorials</a> / Get started</p>
+<h1>Real iPhone on Wi-Fi</h1>
+<p class="lede">A real iPhone or iPad can't be set up over a cable, so it joins over Wi-Fi with a proxy setting and a certificate profile.</p>
+<div class="meta"><span>5 minutes</span><span>iPhone or iPad on the same Wi-Fi as the Mac</span></div>
+
+<h2 id="steps">Set it up</h2>
+<ol class="steps">
+<li>On the Mac, open <strong>Connect device</strong> and find the <strong>Your iPhone or iPad</strong> card.</li>
+<li>Scan its QR code with the iPhone's camera. The page that opens, <code>http://&lt;your Mac's IP&gt;:8888/setup</code>, has the profile and these same steps.</li>
+<li>Install the profile, then open <strong>Settings → General → VPN &amp; Device Management</strong> and install it there too.</li>
+<li>Trust it: <strong>Settings → General → About → Certificate Trust Settings</strong>, and switch on full trust for the Lynkei certificate.</li>
+<li>Set the proxy: <strong>Settings → Wi-Fi → ⓘ next to your network → Configure Proxy → Manual</strong>. Server: your Mac's IP. Port: <code>8888</code>.</li>
+</ol>
+<p>Use an app on the phone and its calls show up in Lynkei. When you're done, set <strong>Configure Proxy</strong> back to <strong>Off</strong>.</p>
+
+<h2 id="office">On an office network</h2>
+<p>Many office and guest networks stop devices from reaching each other, so the phone never reaches the Mac and the setup page doesn't load. Put both on a personal hotspot or a travel router instead.</p>
+
+<h2 id="cable">Plugged in by cable?</h2>
+<p>Lynkei lists a wired iPhone, but iOS gives no way to set a phone's proxy over USB the way Android does. The card says so and points you to the Wi-Fi steps above.</p>
+<div class="box note"><p class="box-title">Good to know</p><p>For a real iPhone, Lynkei can only name the app from its user agent, not from the device. Calls from apps that send a generic user agent show without an app name.</p></div>
+
+<nav class="pager" aria-label="Tutorial pages"><a href="connect.html"><small>Previous</small>Connect a device</a><a class="next" href="device-proxy.html"><small>Next</small>Per-device proxy switch</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#steps">Set it up</a></li><li><a href="#office">On an office network</a></li><li><a href="#cable">Plugged in by cable?</a></li></ul><a class="edit" href="https://github.com/jaintvn/lynkei/tree/main/site/docs/iphone-wifi.html">Edit this page on GitHub</a></nav>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="22" height="22" style="width:22px;height:22px">Lynkei</a>
+    <a href="https://github.com/jaintvn/lynkei/blob/main/LICENSE">Apache-2.0</a>
+    <a href="https://github.com/jaintvn/lynkei">Source on GitHub</a>
+    <a href="https://github.com/jaintvn/lynkei/releases">Releases</a>
+    <a href="https://github.com/jaintvn/lynkei/issues">Report a problem</a>
+    <span class="push">No account. Your traffic stays on your Mac.</span>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

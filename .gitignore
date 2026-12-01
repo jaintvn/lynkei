@@ -30,3 +30,9 @@ PLAN.md
 design/
 scripts/make-icon.swift
 *.dmg
+
+# Impeccable design context (local only)
+PRODUCT.md
+DESIGN.md
+.impeccable/
+.claude/

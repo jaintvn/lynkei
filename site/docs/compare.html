@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare two builds · Lynkei</title>
+<meta name="description" content="Find out what a new build changed in the way your app talks to its servers: calls that now fail, fields lost or retyped, endpoints added or dropped, slower or bigger responses.">
+<meta name="theme-color" content="#0e1018">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://jaintvn.github.io/lynkei/docs/compare.html">
+<meta property="og:title" content="Compare two builds · Lynkei">
+<meta property="og:description" content="Find out what a new build changed in the way your app talks to its servers: calls that now fail, fields lost or retyped, endpoints added or dropped, slower or bigger responses.">
+<meta property="og:image" content="https://jaintvn.github.io/lynkei/assets/social-card.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header docs-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="28" height="28">Lynkei <span class="brand-sub">/ docs</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../docs/index.html" aria-current="page">Tutorials</a>
+      <a href="../docs/mcp.html">AI agents</a>
+      <a href="../docs/troubleshooting.html">Help</a>
+    </nav>
+    <div class="header-actions">
+      <a class="gh" href="https://github.com/jaintvn/lynkei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span>GitHub</span></a>
+      <a class="btn btn-primary" href="../index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+<nav class="sidebar" aria-label="Tutorials"><details open><summary>All tutorials</summary><div class="groups">
+<h2>Get started</h2><ul>
+<li><a href="install.html">Install and first launch</a></li>
+<li><a href="connect.html">Connect a device</a></li>
+<li><a href="iphone-wifi.html">Real iPhone on Wi-Fi</a></li>
+</ul>
+<h2>Features</h2><ul>
+<li><a href="device-proxy.html">Per-device proxy switch</a></li>
+<li><a href="app-names.html">App names and search</a></li>
+<li><a href="device-logs.html">Device logs</a></li>
+<li><a href="compare.html" aria-current="page">Compare two builds</a></li>
+<li><a href="scenarios.html">Scenarios</a></li>
+<li><a href="rules.html">Rules and breakpoints</a></li>
+</ul>
+<h2>AI agents</h2><ul>
+<li><a href="agent-skill.html">The Lynkei skill</a></li>
+<li><a href="mcp.html">MCP server</a></li>
+<li><a href="cli.html">Command line</a></li>
+</ul>
+<h2>Help</h2><ul>
+<li><a href="troubleshooting.html">Troubleshooting</a></li>
+<li><a href="limits.html">Known limits</a></li>
+</ul>
+</div></details></nav>
+<main class="article" id="main">
+<p class="crumbs"><a href="index.html">Tutorials</a> / Features</p>
+<h1>Compare two builds</h1>
+<p class="lede">Find out what a new build changed in the way your app talks to its servers: calls that now fail, fields lost or retyped, endpoints added or dropped, slower or bigger responses.</p>
+<div class="meta"><span>5 minutes</span><span>app · command line · agents</span><span>since v0.4.2</span></div>
+
+<div class="box"><p class="box-title">You need</p><ul>
+<li>Two builds of the same app, for example 1.0 from the store and 2.0 from your branch.</li>
+<li>A <a href="connect.html">connected device</a>.</li>
+<li>One flow you can repeat on both builds, such as browse, add to cart, check out.</li>
+</ul></div>
+
+<h2 id="record-old">Record the old build</h2>
+<p>Install the old build, clear the list, and walk through the flow. Then save it with <strong>File → Share Session…</strong> (<kbd>⇧⌘S</kbd>), for example as <code>acme-shop-1.0.lynkei</code>.</p>
+
+<h2 id="record-new">Record the new build</h2>
+<p>Clear the list, install the new build and repeat the same steps. Keep it as the current traffic, or save it too.</p>
+
+<h2 id="compare">Compare them</h2>
+<ol class="steps">
+<li>Choose <strong>Help → Compare Two Builds…</strong>, or <strong>… → Compare two builds…</strong> in the toolbar.</li>
+<li>Pick <strong>Before</strong> and <strong>After</strong>. Sessions you saved or opened lately are listed with <strong>Use as Before</strong> and <strong>Use as After</strong>; <strong>Choose file…</strong> opens any <code>.lynkei</code> or HAR file, and <strong>Use current traffic</strong> takes what's in the list.</li>
+<li>Comparing staging with production? Switch on <strong>Match by path only</strong> so different hosts line up.</li>
+<li>Press <strong>Compare</strong>.</li>
+</ol>
+<figure><img src="../assets/shots/compare-pick.webp" alt="Compare two builds screen with acme-shop-1.0 as Before and acme-shop-2.0 as After, chosen from the recent sessions list" loading="lazy" decoding="async"></figure>
+
+<h2 id="read">Read the findings</h2>
+<figure><img src="../assets/shots/compare-result.webp" alt="Compare findings: 4 breaking, 1 warning, 1 new, 1 gone; the cart lost its currency field and product prices changed from number to string" loading="lazy" decoding="async"><figcaption>Two builds of a demo shop app. Breaking findings come first.</figcaption></figure>
+<div class="table-scroll"><table class="ref"><thead><tr><th>Severity</th><th>What triggers it</th></tr></thead><tbody>
+<tr><td><span class="t-red">Breaking</span></td><td>A call that now fails, a response field that's gone, a field that changed type, a different response type.</td></tr>
+<tr><td><span class="t-amber">Warning</span></td><td>Slower by over 30% and 100 ms, bigger by over 30% and 2 KB, called twice as often, or no longer called.</td></tr>
+<tr><td><span class="t-acc">Info</span></td><td>New endpoints, new fields and query parameters.</td></tr>
+</tbody></table></div>
+<p>Calls are grouped into endpoints: ids in paths are folded (<code>/products/42</code> becomes <code>/products/{id}</code>) and GraphQL operations are kept apart. <strong>Copy report</strong> copies the findings as text.</p>
+
+<h2 id="cli">In a script or CI</h2>
+<p>The command line gives the same report and exits with code <code>2</code> when something is breaking, so it can fail a build. Each file can be a <code>.lynkei</code> session, a HAR file, or the output of <code>lynkei search --json</code>.</p>
+<div class="tabs">
+  <div class="tablist" role="tablist" aria-label="Ways to compare">
+    <button type="button" role="tab" id="t-ccli" aria-controls="p-ccli" aria-selected="true">Command line</button>
+    <button type="button" role="tab" id="t-cmcp" aria-controls="p-cmcp" aria-selected="false" tabindex="-1">AI agent</button>
+  </div>
+  <div role="tabpanel" id="p-ccli" aria-labelledby="t-ccli"><figure class="term"><div class="term-bar"><span>Terminal · real output from the demo builds</span><button type="button" class="copybtn" data-copy="cmd-compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="cmd-compare"><span class="t-dim">$</span> lynkei compare acme-shop-1.0.lynkei acme-shop-2.0.lynkei
+Acme Shop 1.0 → Acme Shop 2.0
+5 calls in 5 endpoints → 5 calls in 5 endpoints
+4 breaking · 1 warnings · 1 new · 1 gone · 0 unchanged
+
+<span class="t-red">[BREAKING]</span> GET 192.168.0.182/v2/cart
+   <span class="t-red">✗</span> Response no longer has: currency
+
+<span class="t-red">[BREAKING]</span> GET 192.168.0.182/v2/products
+   <span class="t-red">✗</span> Response types changed: items[].price (number → string)
+   · Response now also has: items[].badge, items[].description
+   · New query parameters: sort
+   <span class="t-amber">!</span> Slower: typical 0 ms → 607 ms
+   <span class="t-amber">!</span> Bigger response: 185 B → 11.7 KB
+
+<span class="t-red">[BREAKING]</span> POST 192.168.0.182/v2/checkout
+   <span class="t-red">✗</span> Now failing: 503 (1 of 1 calls); before: 200
+   <span class="t-red">✗</span> Response no longer has: orderId, status
+
+<span class="t-amber">[warning ]</span> GET 192.168.0.182/v2/banner
+   <span class="t-amber">!</span> Not called in the new capture (was 1 call(s))
+
+<span class="t-acc">[info    ]</span> GET 192.168.0.182/v2/recommendations
+   · New endpoint, 1 call(s)</pre></figure></div>
+  <div role="tabpanel" id="p-cmcp" aria-labelledby="t-cmcp" hidden><figure class="term"><div class="term-bar"><span>Prompt</span><button type="button" class="copybtn" data-copy="cmd-compare-mcp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="cmd-compare-mcp">Compare acme-shop-1.0.lynkei with acme-shop-2.0.lynkei and tell me what build 2.0 broke.</pre></figure><p>The agent calls <code>compare_captures</code> with the two files.</p></div>
+</div>
+<p>Options: <code>--ignore-host</code> matches by path only, <code>--all</code> lists unchanged endpoints too, <code>--json</code> prints machine-readable findings.</p>
+
+<div class="box note"><p class="box-title">Good to know</p><p>Compare looks at the shape of what the server does, never at values, so different accounts and timestamps don't show up as changes. Run the same flow on both builds: an endpoint you visited only once shows as new or gone.</p></div>
+
+<nav class="pager" aria-label="Tutorial pages"><a href="device-logs.html"><small>Previous</small>Device logs</a><a class="next" href="scenarios.html"><small>Next</small>Scenarios</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#record-old">Record the old build</a></li><li><a href="#record-new">Record the new build</a></li><li><a href="#compare">Compare them</a></li><li><a href="#read">Read the findings</a></li><li><a href="#cli">In a script or CI</a></li></ul><a class="edit" href="https://github.com/jaintvn/lynkei/tree/main/site/docs/compare.html">Edit this page on GitHub</a></nav>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="22" height="22" style="width:22px;height:22px">Lynkei</a>
+    <a href="https://github.com/jaintvn/lynkei/blob/main/LICENSE">Apache-2.0</a>
+    <a href="https://github.com/jaintvn/lynkei">Source on GitHub</a>
+    <a href="https://github.com/jaintvn/lynkei/releases">Releases</a>
+    <a href="https://github.com/jaintvn/lynkei/issues">Report a problem</a>
+    <span class="push">No account. Your traffic stays on your Mac.</span>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

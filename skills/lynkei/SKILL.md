@@ -92,6 +92,7 @@ Ready-made prompts the server offers: `debug_failing_endpoint`, `mock_api_offlin
 - `set_throttle` slows everything (3g, edge, lte, lte-lossy, high-latency, offline, off). `set_ssl_decrypt` turns HTTPS decryption off, so HTTPS passes through untouched.
 - `send_request` and `repeat_request` replay a call, optionally changed.
 - `clear_traffic` deletes everything captured: ask first.
+- `compare_captures` takes two saved captures (a `.lynkei` session or a HAR file) of the same flow and reports what changed between two app builds: endpoints that are new or gone, calls that now fail, JSON fields lost or retyped, slower or bigger responses. It compares the shape of what the server does, not the data. Use it when the user asks what a new build changed or broke.
 
 ## Troubleshooting
 

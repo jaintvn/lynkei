@@ -78,6 +78,7 @@ Grab the build for your Mac from the [latest release](https://github.com/jaintvn
 <img src="docs/screenshots/inspector.jpg" alt="Inspector showing a decrypted JSON response" width="860" />
 </div>
 
+- **Compare two builds.** *More → Compare two builds…* (or `lynkei compare before.lynkei after.lynkei`) lines up two captures of the same flow and shows what changed: calls that now fail, JSON fields that disappeared or changed type, new or dropped endpoints, slower or bigger responses, calls made more often. It compares what the server does, never the data, so different accounts and timestamps don't show up as differences. Match by path only to compare staging with production.
 - **Real app names.** Every call shows the app that made it: its name and bundle id or Android package (found from the app bundle on a Mac or simulator, and from the device itself over `adb`), or just the package when the name isn't known. Never the device name.
 - **Live traffic list** with status, method, type badge, host, device, duration bar and size. Filter by status class, method, content type, device or API version, or group calls by endpoint.
 - **Resizable panels.** Drag the sidebar and inspector edges to give long endpoints room; the table adapts its columns as you resize.
@@ -198,7 +199,7 @@ Then ask: *"Set up Lynkei and find out why my app's login call fails."*
 
 | | |
 |---|---|
-| **29 tools** | `status`, `list_devices`, `connect_device`, `set_device_proxy`, `search_traffic`, `get_transaction`, `add_rule`, `toggle_rule`, `send_request`, `repeat_request`, `list_paused`, `resume_paused`, `record_scenario`, `replay_scenario`, `set_throttle`, `set_ssl_decrypt`, … |
+| **30 tools** | `status`, `list_devices`, `connect_device`, `set_device_proxy`, `compare_captures`, `search_traffic`, `get_transaction`, `add_rule`, `toggle_rule`, `send_request`, `repeat_request`, `list_paused`, `resume_paused`, `record_scenario`, `replay_scenario`, `set_throttle`, `set_ssl_decrypt`, … |
 | **Resources** | `lynkei://status`, `rules`, `devices`, `paused`, `traffic` (also `lynkei://traffic?query=status:5xx`) |
 | **Prompts** | `debug_failing_endpoint`, `mock_api_offline`, `find_slow_calls` |
 | **Safe by default** | `Authorization`, cookies and API-key headers are redacted and bodies left out unless the agent explicitly asks for them. |
@@ -206,7 +207,7 @@ Then ask: *"Set up Lynkei and find out why my app's login call fails."*
 For CI or a machine without the app, run the headless engine and the same server: `lynkeid &` then `lynkei-mcp --http`, or point an agent at the `lynkei-mcp` binary (stdio); it starts the engine itself. `lynkei-mcp doctor` checks the setup. Details are in the [guide](docs/GUIDE.md#ai-agents-mcp).
 
 ---|---|
-| **29 tools** | `status`, `list_devices`, `connect_device`, `set_device_proxy`, `search_traffic`, `get_transaction`, `add_rule`, `toggle_rule`, `send_request`, `repeat_request`, `list_paused`, `resume_paused`, `record_scenario`, `replay_scenario`, `set_throttle`, `set_ssl_decrypt`, … |
+| **30 tools** | `status`, `list_devices`, `connect_device`, `set_device_proxy`, `compare_captures`, `search_traffic`, `get_transaction`, `add_rule`, `toggle_rule`, `send_request`, `repeat_request`, `list_paused`, `resume_paused`, `record_scenario`, `replay_scenario`, `set_throttle`, `set_ssl_decrypt`, … |
 | **Live resources** | `lynkei://status`, `rules`, `devices`, `paused`, `traffic` (also `lynkei://traffic?query=status:5xx`). Agents can subscribe and are told when a matching call arrives or a request is held. |
 | **Prompts** | `debug_failing_endpoint`, `mock_api_offline`, `find_slow_calls` |
 | **Safe by default** | `Authorization`, cookies and API-key headers are redacted and bodies left out unless the agent explicitly asks for them. |

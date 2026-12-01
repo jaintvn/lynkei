@@ -1,6 +1,8 @@
 //! Shared data model for Lynkei. Pure data: no I/O, no platform code.
 
 pub mod app;
+pub mod capture;
+pub mod diff;
 pub mod filter;
 pub mod har;
 pub mod rules;

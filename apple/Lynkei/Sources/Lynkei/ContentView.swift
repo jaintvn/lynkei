@@ -12,6 +12,7 @@ enum Screen: String, CaseIterable, Hashable {
 final class Sheets {
     var showConnect = false
     var showAgents = false
+    var showCompare = false
     var mapLocalFor: FfiTransaction?
     var composing: ComposeDraft?
     var dnsFor: FfiTransaction?
@@ -63,6 +64,8 @@ struct ContentView: View {
         }
         .sheet(isPresented: $sheets.showConnect) { ConnectView() }
         .sheet(isPresented: $sheets.showAgents) { AgentConnectView() }
+        .sheet(isPresented: $sheets.showCompare) { CompareView() }
+        .onReceive(NotificationCenter.default.publisher(for: .lynkeiShowCompare)) { _ in sheets.showCompare = true }
         .onReceive(NotificationCenter.default.publisher(for: .lynkeiShowAgents)) { _ in sheets.showAgents = true }
         .sheet(item: $sheets.mapLocalFor) { MapLocalView(tx: $0) }
         .sheet(item: $sheets.composing) { ComposeView(draft: $0) }
@@ -186,4 +189,7 @@ func formatBytes(_ b: UInt64) -> String {
     return "\(b) B"
 }
 
-extension Notification.Name { static let lynkeiShowAgents = Notification.Name("lynkei.showAgents") }
+extension Notification.Name {
+    static let lynkeiShowAgents = Notification.Name("lynkei.showAgents")
+    static let lynkeiShowCompare = Notification.Name("lynkei.showCompare")
+}

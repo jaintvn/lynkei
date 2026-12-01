@@ -358,6 +358,13 @@ fn tools() -> Vec<Value> {
             true,
         ),
         tool(
+            "compare_captures",
+            "Compare two saved captures of the same flow (two app builds): endpoints that are new or gone, calls that now fail, JSON fields lost or retyped, slower or bigger responses, calls made more often. Values are never compared, only the shape of what the server does. Each path is a .lynkei session (File → Share Session) or a HAR file.",
+            json!({"before": s("path of the baseline capture"), "after": s("path of the new capture"), "ignore_host": b("match endpoints by path only, to compare staging with production")}),
+            &["before", "after"],
+            false,
+        ),
+        tool(
             "get_settings",
             "HTTPS decryption and the network-slowdown preset.",
             json!({}),
@@ -561,6 +568,7 @@ async fn call_tool(name: &str, a: &Value, ctx: &Ctx) -> Result<Value, String> {
         }
         "abort_paused" => rpc(socket, "breakpoints.abort", pass(&["tx_id", "phase"])).await,
         "ca_info" => rpc(socket, "ca.info", Value::Null).await,
+        "compare_captures" => compare_captures(a),
         other => Err(format!("unknown tool: {other}")),
     }
 }
@@ -601,6 +609,42 @@ pub async fn edit_rules(name: &str, a: &Value, socket: &std::path::Path) -> Resu
         }
     }
     rpc(socket, "rules.set", json!({"yaml": set.to_yaml()})).await
+}
+
+fn path_arg(a: &Value, key: &str) -> Result<String, String> {
+    req(a, key)?
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| format!("`{key}` must be a file path"))
+}
+
+fn compare_captures(a: &Value) -> Result<Value, String> {
+    let load = |key: &str| -> Result<lynkei_model::capture::Capture, String> {
+        let path = path_arg(a, key)?;
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("reading {path}: {e}"))?;
+        lynkei_model::capture::load(&text).map_err(|e| format!("{path}: {e}"))
+    };
+    let (before, after) = (load("before")?, load("after")?);
+    let label = |c: &lynkei_model::capture::Capture, key: &str| {
+        c.name
+            .clone()
+            .unwrap_or_else(|| path_arg(a, key).unwrap_or_default())
+    };
+    let report = lynkei_model::diff::compare(
+        &before.calls,
+        &after.calls,
+        &label(&before, "before"),
+        &label(&after, "after"),
+        &lynkei_model::diff::Options {
+            ignore_host: a
+                .get("ignore_host")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        },
+    );
+    let mut out = serde_json::to_value(&report).map_err(|e| e.to_string())?;
+    out["report"] = Value::String(report.to_text(false));
+    Ok(out)
 }
 
 #[cfg(test)]

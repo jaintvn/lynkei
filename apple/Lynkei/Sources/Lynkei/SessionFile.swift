@@ -68,6 +68,25 @@ struct SessionOptions {
     var hideSecrets = true
 }
 
+/// Sessions saved or opened lately, so the Compare screen can offer them without a file dialog.
+enum RecentSessions {
+    private static let key = "recentSessions"
+
+    static func add(_ url: URL) {
+        var paths = UserDefaults.standard.stringArray(forKey: key) ?? []
+        paths.removeAll { $0 == url.path }
+        paths.insert(url.path, at: 0)
+        UserDefaults.standard.set(Array(paths.prefix(10)), forKey: key)
+    }
+
+    /// Newest first, only files that still exist.
+    static func list() -> [URL] {
+        (UserDefaults.standard.stringArray(forKey: key) ?? [])
+            .filter { FileManager.default.fileExists(atPath: $0) }
+            .map { URL(fileURLWithPath: $0) }
+    }
+}
+
 @MainActor
 enum SessionIO {
     static let type = UTType(exportedAs: "dev.lynkei.session", conformingTo: .json)
@@ -201,6 +220,7 @@ enum SessionIO {
         if let path = ProcessInfo.processInfo.environment["LYNKEI_SHARE_TO"] {
             let file = make(name: "scripted", calls: calls, store: store, options: SessionOptions())
             try? JSONEncoder().encode(file).write(to: URL(fileURLWithPath: path), options: .atomic)
+            RecentSessions.add(URL(fileURLWithPath: path))
             return
         }
         let a = NSAlert()
@@ -235,6 +255,7 @@ enum SessionIO {
             let enc = JSONEncoder()
             enc.outputFormatting = [.sortedKeys]
             try enc.encode(file).write(to: url, options: .atomic)
+            RecentSessions.add(url)
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } catch {
             alert("Could not save", error.localizedDescription)
@@ -256,6 +277,7 @@ enum SessionIO {
             let file = try JSONDecoder().decode(SessionFile.self, from: Data(contentsOf: url))
             guard file.format == "lynkei-session" else { throw NSError(domain: "Lynkei", code: 2, userInfo: [NSLocalizedDescriptionKey: "This is not a Lynkei session file"]) }
             let n = store.addSession(file)
+            RecentSessions.add(url)
             var extra: [String] = []
             let newRules = file.rulesYaml.map { mergeRules($0, into: store.rulesYAML()).added } ?? 0
             if newRules > 0 || !file.scenarios.isEmpty {

@@ -89,7 +89,11 @@ final class CompareModel {
         load(url, side: side)
     }
 
-    private func load(_ url: URL, side: Bool) {
+    var recents: [URL] = RecentSessions.list()
+
+    func refreshRecents() { recents = RecentSessions.list() }
+
+    func load(_ url: URL, side: Bool) {
         do {
             let calls = try loadCaptureFile(path: url.path)
             if side { before = .file(url); beforeCalls = calls; beforeError = nil } else { after = .file(url); afterCalls = calls; afterError = nil }
@@ -137,6 +141,28 @@ struct CompareView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model = CompareModel()
 
+    private func recentRow(_ url: URL) -> some View {
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        return HStack(spacing: 8) {
+            Image(systemName: "doc.text").foregroundStyle(Theme.faint)
+            Text(url.deletingPathExtension().lastPathComponent).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
+            if let modified { Text(modified, style: .relative).font(.system(size: 11.5)).foregroundStyle(Theme.faint).lineLimit(1) }
+            Spacer()
+            Button("Use as Before") { model.load(url, side: true) }.buttonStyle(PillButtonStyle())
+            Button("Use as After") { model.load(url, side: false) }.buttonStyle(PillButtonStyle())
+        }
+    }
+
+    private var recents: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("RECENT SESSIONS").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
+            ForEach(model.recents.prefix(6), id: \.path) { recentRow($0) }
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -157,6 +183,7 @@ struct CompareView: View {
                         Image(systemName: "arrow.right").foregroundStyle(Theme.faint).padding(.top, 34)
                         side("After (new build)", source: model.after, error: model.afterError, count: model.afterCalls.count, isBefore: false)
                     }
+                    if !model.recents.isEmpty { recents }
                     HStack(spacing: 14) {
                         Toggle("Match by path only (staging vs production)", isOn: $model.ignoreHost).toggleStyle(.switch).controlSize(.small).font(.system(size: 12))
                         Spacer()
@@ -171,6 +198,7 @@ struct CompareView: View {
         }
         .frame(minWidth: 760, idealWidth: 860, minHeight: 560, idealHeight: 680)
         .background(Theme.bg)
+        .onAppear { model.refreshRecents() }
     }
 
     private var ready: Bool {

@@ -76,8 +76,32 @@ pub struct Capture {
     pub calls: Vec<Transaction>,
 }
 
-/// Reads a `.lynkei` or HAR file's text. Calls are numbered from 1.
+/// Calls as `lynkei search --json` prints them: one JSON object per line (or a JSON array).
+fn load_calls(text: &str) -> Option<Vec<Transaction>> {
+    let calls: Vec<Transaction> = match serde_json::from_str::<Value>(text) {
+        Ok(Value::Array(a)) => a
+            .into_iter()
+            .map(serde_json::from_value)
+            .collect::<Result<_, _>>()
+            .ok()?,
+        Ok(_) => return None,
+        Err(_) => text
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.starts_with('{'))
+            .map(serde_json::from_str)
+            .collect::<Result<_, _>>()
+            .ok()?,
+    };
+    (!calls.is_empty()).then_some(calls)
+}
+
+/// Reads a `.lynkei` session, a HAR file, or `lynkei search --json` output. Calls are numbered
+/// from 1 (except for the last kind, which keeps its own ids).
 pub fn load(text: &str) -> Result<Capture, String> {
+    if let Some(calls) = load_calls(text) {
+        return Ok(Capture { name: None, calls });
+    }
     let doc: Value = serde_json::from_str(text).map_err(|e| format!("not valid JSON: {e}"))?;
     if doc.get("format").and_then(Value::as_str) == Some("lynkei-session") {
         let s: SessionDoc =
@@ -135,7 +159,7 @@ pub fn load(text: &str) -> Result<Capture, String> {
             calls: crate::har::import(text, 1)?,
         });
     }
-    Err("not a Lynkei session (.lynkei) or HAR file".into())
+    Err("not a Lynkei session (.lynkei), a HAR file or `lynkei search --json` output".into())
 }
 
 #[cfg(test)]
@@ -155,6 +179,14 @@ mod tests {
         assert_eq!(c.calls[0].host, "api.acme.com");
         assert_eq!(c.calls[0].response_headers[0].name, "Content-Type");
         assert_eq!(c.calls[0].state, TransactionState::Complete);
+    }
+
+    #[test]
+    fn reads_search_output_as_lines_or_an_array() {
+        let line = r#"{"id":3,"started_at_ms":5,"duration_ms":7,"method":"GET","scheme":"https","host":"api.acme.com","port":443,"path":"/v2/x","status":200,"state":"Complete","error":null,"decrypted":true,"http_version":"HTTP/2","upstream_http_version":null,"request_headers":[],"response_headers":[],"request_body_size":0,"response_body_size":0,"request_body_preview":null,"response_body_preview":null,"client_addr":"127.0.0.1:1"}"#;
+        let lines = format!("{line}\n{line}\n");
+        assert_eq!(load(&lines).unwrap().calls.len(), 2);
+        assert_eq!(load(&format!("[{line}]")).unwrap().calls.len(), 1);
     }
 
     #[test]

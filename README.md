@@ -36,7 +36,7 @@ An open-source, Charles-class HTTP(S) debugging proxy for mobile developers: nat
 | 🧰 **Change traffic, don't just watch it** | Breakpoints, mock responses, rewrite rules, DNS spoofing, throttling and more, all from a right-click. |
 | 🧠 **Understands your API** | GraphQL operations, gRPC calls (no `.proto` needed) and analytics events (GA4, Segment, Amplitude, Mixpanel, AppsFlyer) are decoded for you. |
 | 🔬 **Compare two builds** | Record the same flow on the old and the new build and see what changed: calls that now fail, fields that disappeared, slower or bigger responses. Also from the command line, for CI. |
-| 🏷 **Knows which app** | Every call shows the real app behind it, with its bundle id or Android package, and the simulator or phone it came from. |
+| 🎬 **Scenarios** | Record a flow once, then replay it offline as mock rules: demos and UI tests that need no server, the same files for the app, the command line and AI agents. |
 | 🤖 **Built for AI agents** | A bundled MCP server lets Claude Code, Cursor or any MCP client connect a device, read traffic and add rules. |
 | 🪶 **Native and fast** | A Rust engine under a SwiftUI app. Crash-safe: your Mac's proxy settings are restored even if Lynkei dies. |
 

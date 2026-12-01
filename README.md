@@ -112,7 +112,7 @@ Grab the build for your Mac from the [latest release](https://github.com/jaintvn
 - **gRPC:** calls show as `Service/Method` with their status. Messages are decoded **without a `.proto` file**, as JSON keyed by field number.
 - **Analytics events:** calls to Google Analytics 4, Segment, Amplitude, Mixpanel and AppsFlyer get an *Events* tab with event names, user and properties.
 - **WebSockets:** frames are recorded in both directions.
-- **Device logs:** with a simulator or Android device attached, the *Logs* tab shows what the app logged around the call (`simctl log stream` and `adb logcat`).
+- **Device logs:** with a simulator or Android device attached, the *Logs* tab shows what the app logged around the call (`simctl log stream` and `adb logcat`). Lines are matched to the app by bundle id or package, lined up with your Mac's clock even if the phone's is off, and can be narrowed to errors and warnings; the error count is shown at the top.
 
 ### 🛠 Change traffic
 

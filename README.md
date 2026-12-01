@@ -78,6 +78,7 @@ Grab the build for your Mac from the [latest release](https://github.com/jaintvn
 <img src="docs/screenshots/inspector.jpg" alt="Inspector showing a decrypted JSON response" width="860" />
 </div>
 
+- **Real app names.** Every call shows the app that made it: its name and bundle id or Android package (found from the app bundle on a Mac or simulator, and from the device itself over `adb`), or just the package when the name isn't known. Never the device name.
 - **Live traffic list** with status, method, type badge, host, device, duration bar and size. Filter by status class, method, content type, device or API version, or group calls by endpoint.
 - **Resizable panels.** Drag the sidebar and inspector edges to give long endpoints room; the table adapts its columns as you resize.
 - **Inspector** with *Overview, Request, Response, Timing* and *Logs* tabs, a full-size body viewer (pretty JSON, search, edit, field view) and one-click **Copy cURL**.

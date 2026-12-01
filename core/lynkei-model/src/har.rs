@@ -107,6 +107,12 @@ fn entry(t: &Transaction) -> Value {
     if let Some(app) = &t.client_process {
         e["_clientProcess"] = json!(app);
     }
+    if let Some(app) = &t.app_name {
+        e["_app"] = json!(app);
+    }
+    if let Some(id) = &t.app_id {
+        e["_appId"] = json!(id);
+    }
     if let Some(err) = &t.error {
         e["_error"] = json!(err);
     }
@@ -315,6 +321,8 @@ pub fn import(text: &str, first_id: u64) -> Result<Vec<Transaction>, String> {
                 .get("_clientProcess")
                 .and_then(Value::as_str)
                 .map(str::to_owned),
+            app_name: e.get("_app").and_then(Value::as_str).map(str::to_owned),
+            app_id: e.get("_appId").and_then(Value::as_str).map(str::to_owned),
             applied_rules: vec![],
         });
     }
@@ -356,6 +364,8 @@ mod tests {
             client_addr: "127.0.0.1:5000".into(),
             websocket_messages: vec![],
             client_process: Some("AcmeShop".into()),
+            app_name: Some("Acme Shop".into()),
+            app_id: Some("com.acme.shop".into()),
             applied_rules: vec![],
         }
     }
@@ -392,6 +402,8 @@ mod tests {
         assert_eq!(t.request_body_preview.as_deref(), Some(r#"{"a":"b"}"#));
         assert_eq!(t.response_body_preview.as_deref(), Some(r#"{"error":"x"}"#));
         assert_eq!(t.client_process.as_deref(), Some("AcmeShop"));
+        assert_eq!(t.app_name.as_deref(), Some("Acme Shop"));
+        assert_eq!(t.app_id.as_deref(), Some("com.acme.shop"));
     }
 
     #[test]

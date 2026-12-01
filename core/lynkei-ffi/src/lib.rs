@@ -67,6 +67,10 @@ pub struct FfiTransaction {
     pub websocket_messages: Vec<FfiWsMessage>,
     /// The program on this Mac that made the request, when known.
     pub client_process: Option<String>,
+    /// The app that made the request ("Acme Shop"), when known.
+    pub app_name: Option<String>,
+    /// The app's bundle id or Android package, when known.
+    pub app_id: Option<String>,
     /// Ids of the rules that changed or answered this exchange.
     pub applied_rules: Vec<String>,
 }
@@ -121,6 +125,8 @@ impl From<Transaction> for FfiTransaction {
                 })
                 .collect(),
             client_process: t.client_process,
+            app_name: t.app_name,
+            app_id: t.app_id,
             applied_rules: t.applied_rules,
         }
     }
@@ -166,6 +172,8 @@ impl From<&FfiTransaction> for Transaction {
             client_addr: t.client_addr.clone(),
             websocket_messages: vec![],
             client_process: t.client_process.clone(),
+            app_name: t.app_name.clone(),
+            app_id: t.app_id.clone(),
             applied_rules: t.applied_rules.clone(),
         }
     }
@@ -1090,7 +1098,8 @@ impl LynkeiEngine {
             .map_err(|e| LynkeiError::Failed {
                 reason: format!("bad listen address: {e}"),
             })?;
-        let cfg = ProxyConfig::new(addr, &self.data_dir);
+        let mut cfg = ProxyConfig::new(addr, &self.data_dir);
+        cfg.app_resolver = Some(lynkei_proxy::SharedResolver(self.devices.clone()));
         // Every event is persisted (searchable history) and forwarded to the app.
         let store = lynkei_store::Store::open(
             &self.data_dir.join("lynkei.db"),
@@ -1552,6 +1561,8 @@ mod tests {
             client_addr: "127.0.0.1:1".into(),
             websocket_messages: vec![],
             client_process: None,
+            app_name: None,
+            app_id: None,
             applied_rules: vec![],
         })
     }

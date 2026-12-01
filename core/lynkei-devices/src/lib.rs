@@ -11,6 +11,8 @@
 //! - **iPhone / iPad over Wi-Fi**: not auto-detectable; [`wifi_setup_url`] gives the page the QR
 //!   code points at.
 
+mod attribution;
+
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -138,7 +140,7 @@ pub struct ConnectResult {
     pub connected_at_ms: u64,
 }
 
-fn is_simulator_id(id: &str) -> bool {
+pub(crate) fn is_simulator_id(id: &str) -> bool {
     id.len() == 36 && id.contains('-')
 }
 
@@ -163,6 +165,8 @@ pub struct DeviceManager {
     connected: Mutex<HashMap<String, (u16, u64, Checklist)>>,
     /// Connected devices whose proxy is switched off for now (they stay connected).
     paused: Mutex<HashSet<String>>,
+    /// Which Android app is behind each tunnelled connection (see `attribution`).
+    attribution: attribution::SharedAttribution,
     /// Android devices whose proxy Lynkei set and has not yet undone (serial → port). Kept on disk so
     /// a device unplugged while connected is cleaned up the next time Lynkei sees it, instead of
     /// being left with a proxy pointing at nothing (no internet).
@@ -184,6 +188,7 @@ impl DeviceManager {
             ca_path: ca_path.to_path_buf(),
             connected: Mutex::new(HashMap::new()),
             paused: Mutex::new(HashSet::new()),
+            attribution: Mutex::default(),
             pending_cleanup: Mutex::new(HashMap::new()),
             state_file: None,
         }
@@ -521,6 +526,7 @@ impl DeviceManager {
                 .unwrap()
                 .insert(id.to_string(), port);
             self.save_pending();
+            self.seed_attribution(id, port);
         }
         proxy
     }

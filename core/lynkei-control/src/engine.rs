@@ -157,6 +157,7 @@ impl Engine {
         }
         let mut cfg = ProxyConfig::new(listen, &self.opts.data_dir);
         cfg.extra_upstream_roots = self.opts.extra_upstream_roots.clone();
+        cfg.app_resolver = Some(lynkei_proxy::SharedResolver(self.devices.clone()));
         let handle = lynkei_proxy::start(cfg, self.sink.clone()).await?;
         handle.set_rules(self.rules.lock().unwrap().clone(), &self.opts.data_dir);
         let sw = self.switches.lock().unwrap().clone();

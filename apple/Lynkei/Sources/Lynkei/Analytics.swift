@@ -104,13 +104,23 @@ enum Analytics {
         return token.removingPercentEncoding ?? token
     }
 
-    /// The app that made the call: the Mac program, or for a phone the app named in its User-Agent.
+    /// The app that made the call: its name, else its bundle id or package, else "Unknown app". The device is
+    /// never used as a stand-in for the app (see `deviceLabel`).
     static func appName(_ t: FfiTransaction) -> String {
+        if let n = t.appName, !n.isEmpty { return n }
+        if let id = t.appId, !id.isEmpty { return id }
+        // Calls saved before apps were identified.
         let p = t.clientProcess ?? ""
         if !p.isEmpty, !isForwarded(t) { return p }
         if let ua = userAgentApp(t) { return ua }
-        if isForwarded(t) { return "\(androidDevice ?? "Android") app" }
-        return t.clientAddr.split(separator: ":").first.map(String.init) ?? t.clientAddr
+        return "Unknown app"
+    }
+
+    /// The name with its identifier, for places with room: "Acme Shop (com.acme.shop)".
+    static func appLabel(_ t: FfiTransaction) -> String {
+        let name = appName(t)
+        if let id = t.appId, !id.isEmpty, id != name { return "\(name) (\(id))" }
+        return name
     }
 
     /// The device the call came from.

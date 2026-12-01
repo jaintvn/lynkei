@@ -1,5 +1,6 @@
 //! Shared data model for Lynkei. Pure data: no I/O, no platform code.
 
+pub mod app;
 pub mod filter;
 pub mod har;
 pub mod rules;
@@ -96,6 +97,14 @@ pub struct Transaction {
     /// Only available for connections from this Mac (including iOS Simulator apps).
     #[serde(default)]
     pub client_process: Option<String>,
+    /// The app that made the call, as people know it ("Acme Shop"): from the app bundle on this Mac
+    /// or simulator, or the app's own User-Agent. `None` when it could not be told.
+    #[serde(default)]
+    pub app_name: Option<String>,
+    /// The app's identifier: bundle id (`com.acme.shop`) or Android package. Shown when the name
+    /// is not known.
+    #[serde(default)]
+    pub app_id: Option<String>,
     /// Ids of the rules that changed or answered this exchange.
     #[serde(default)]
     pub applied_rules: Vec<String>,
@@ -158,6 +167,8 @@ mod tests {
             client_addr: "127.0.0.1:5000".into(),
             websocket_messages: vec![],
             client_process: None,
+            app_name: None,
+            app_id: None,
             applied_rules: vec![],
         }
     }

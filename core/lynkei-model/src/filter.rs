@@ -423,10 +423,10 @@ impl TermKind {
                         .as_deref()
                         .is_some_and(|b| contains_ci(b, s))
             }
-            TermKind::App(a) => t
-                .client_process
-                .as_deref()
-                .is_some_and(|p| p.to_lowercase().contains(a)),
+            TermKind::App(a) => [&t.app_name, &t.app_id, &t.client_process]
+                .into_iter()
+                .flatten()
+                .any(|p| p.to_lowercase().contains(a)),
             TermKind::Client(c) => t.client_addr.to_lowercase().starts_with(c),
             TermKind::DurationMs(c) => cmp(c.op, t.duration_ms, c.value),
             TermKind::Size(c) => cmp(c.op, t.response_body_size, c.value),
@@ -470,6 +470,8 @@ mod tests {
             client_addr: "10.0.0.2:5000".into(),
             websocket_messages: vec![],
             client_process: None,
+            app_name: None,
+            app_id: None,
             applied_rules: vec![],
         }
     }
@@ -557,6 +559,11 @@ mod tests {
         assert!(
             !m("app:acme", &tx("GET", "a.com", "/", Some(200), 1)),
             "unknown process never matches"
+        );
+        t.app_name = Some("Acme Shop".into());
+        t.app_id = Some("com.acme.shop".into());
+        assert!(
+            m("app:\"acme shop\"", &t) && m("app:com.acme.shop", &t) && m("process:acmeshop", &t)
         );
         assert!(m("client:10.0.0.2", &t) && !m("client:192.168", &t));
         assert!(m("-app:chrome host:httpbin.org", &t));

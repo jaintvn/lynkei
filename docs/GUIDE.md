@@ -84,7 +84,7 @@ body:"out of stock"  header:x-app-version=3.4  state:failed|tunneled|open  decry
 app:AcmeShop  client:192.168.0.5
 ```
 
-Bare words match the URL, headers and bodies. `app:` is the program on this Mac that made the request (the Simulator app, a browser, curl); `client:` is the sender's IP. Put `-` in front of a term to negate it, and quote values that contain spaces.
+Bare words match the URL, headers and bodies. `app:` matches the app that made the request by name or by bundle id / package (`app:"Acme Shop"`, `app:com.acme.shop`); `client:` is the sender's IP. Put `-` in front of a term to negate it, and quote values that contain spaces.
 
 In the Mac app the search box uses this language, the **App** column shows which program made each request, and the **All apps** menu limits the list to one program, so a Simulator app's calls are not buried under the rest of your Mac's traffic.
 

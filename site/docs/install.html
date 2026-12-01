@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install and first launch · Lynkei</title>
+<meta name="description" content="Download Lynkei, get past the first-launch warning, and trust its certificate on your Mac.">
+<meta name="theme-color" content="#0e1018">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://jaintvn.github.io/lynkei/docs/install.html">
+<meta property="og:title" content="Install and first launch · Lynkei">
+<meta property="og:description" content="Download Lynkei, get past the first-launch warning, and trust its certificate on your Mac.">
+<meta property="og:image" content="https://jaintvn.github.io/lynkei/assets/social-card.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header docs-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="28" height="28">Lynkei <span class="brand-sub">/ docs</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../docs/index.html" aria-current="page">Tutorials</a>
+      <a href="../docs/mcp.html">AI agents</a>
+      <a href="../docs/troubleshooting.html">Help</a>
+    </nav>
+    <div class="header-actions">
+      <a class="gh" href="https://github.com/jaintvn/lynkei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span>GitHub</span></a>
+      <a class="btn btn-primary" href="../index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+<nav class="sidebar" aria-label="Tutorials"><details open><summary>All tutorials</summary><div class="groups">
+<h2>Get started</h2><ul>
+<li><a href="install.html" aria-current="page">Install and first launch</a></li>
+<li><a href="connect.html">Connect a device</a></li>
+<li><a href="iphone-wifi.html">Real iPhone on Wi-Fi</a></li>
+</ul>
+<h2>Features</h2><ul>
+<li><a href="device-proxy.html">Per-device proxy switch</a></li>
+<li><a href="app-names.html">App names and search</a></li>
+<li><a href="device-logs.html">Device logs</a></li>
+<li><a href="compare.html">Compare two builds</a></li>
+<li><a href="scenarios.html">Scenarios</a></li>
+<li><a href="rules.html">Rules and breakpoints</a></li>
+</ul>
+<h2>AI agents</h2><ul>
+<li><a href="agent-skill.html">The Lynkei skill</a></li>
+<li><a href="mcp.html">MCP server</a></li>
+<li><a href="cli.html">Command line</a></li>
+</ul>
+<h2>Help</h2><ul>
+<li><a href="troubleshooting.html">Troubleshooting</a></li>
+<li><a href="limits.html">Known limits</a></li>
+</ul>
+</div></details></nav>
+<main class="article" id="main">
+<p class="crumbs"><a href="index.html">Tutorials</a> / Get started</p>
+<h1>Install and first launch</h1>
+<p class="lede">Download Lynkei, get past the first-launch warning, and trust its certificate on your Mac.</p>
+<div class="meta"><span>3 minutes</span><span>macOS 14 or later</span></div>
+
+<h2 id="download">Download the build for your Mac</h2>
+<p>There are two builds. Pick the one for your Mac's chip; <code>uname -m</code> in Terminal prints <code>arm64</code> for Apple silicon and <code>x86_64</code> for Intel.</p>
+<div class="table-scroll"><table class="ref"><thead><tr><th>Mac</th><th>File</th></tr></thead><tbody>
+<tr><td>Apple silicon (M1 and later)</td><td><a href="https://github.com/jaintvn/lynkei/releases/latest/download/Lynkei-mac-apple-silicon.zip"><code>Lynkei-mac-apple-silicon.zip</code></a></td></tr>
+<tr><td>Intel</td><td><a href="https://github.com/jaintvn/lynkei/releases/latest/download/Lynkei-mac-intel.zip"><code>Lynkei-mac-intel.zip</code></a></td></tr>
+</tbody></table></div>
+<p>Unzip it and move <strong>Lynkei.app</strong> to your Applications folder. Every version is listed on the <a href="https://github.com/jaintvn/lynkei/releases">releases page</a>.</p>
+
+<h2 id="first-launch">Get past the first-launch warning</h2>
+<p>The builds are not notarized by Apple yet, so macOS blocks the first launch of a downloaded copy. Clear the quarantine flag once:</p>
+<figure class="term"><div class="term-bar"><span>Terminal</span><button type="button" class="copybtn" data-copy="cmd-xattr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="cmd-xattr">xattr -dr com.apple.quarantine /Applications/Lynkei.app</pre></figure>
+<p>Or open the app once, then go to <strong>System Settings → Privacy &amp; Security</strong> and choose <strong>Open Anyway</strong>. Downloading with <code>curl</code> or <code>gh release download</code> avoids the block in the first place.</p>
+
+<h2 id="what-happens">What Lynkei does when it starts</h2>
+<ul>
+<li>It starts a proxy on <code>127.0.0.1:8888</code>.</li>
+<li>It creates its own certificate authority, so it can decrypt HTTPS for the devices you connect.</li>
+<li>It starts the MCP server for AI agents at <code>http://127.0.0.1:8890/mcp</code>. It only answers this Mac.</li>
+</ul>
+<p>Nothing changes on your Mac's network settings until you connect a device or switch the Mac's proxy on.</p>
+
+<h2 id="trust-mac">Trust the certificate on this Mac</h2>
+<p>You need this only to decrypt traffic from apps and browsers on the Mac itself; simulators and phones get their own copy when you connect them.</p>
+<ol class="steps">
+<li>Open <strong>Connect device</strong> and press <strong>Install</strong> in the <strong>This Mac</strong> card, or choose <strong>Help → Install Lynkei Certificate on This Mac…</strong></li>
+<li>macOS asks for your password and adds the certificate to your login keychain as a trusted root.</li>
+</ol>
+<p>Firefox, Java and Node keep their own certificate lists. Add <code>lynkei-ca.pem</code> to them by hand; <strong>Help → Show Lynkei Certificate in Finder</strong> shows where it is.</p>
+
+<nav class="pager" aria-label="Tutorial pages"><span></span><a class="next" href="connect.html"><small>Next</small>Connect a device</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#download">Download the build for your Mac</a></li><li><a href="#first-launch">Get past the first-launch warning</a></li><li><a href="#what-happens">What Lynkei does when it starts</a></li><li><a href="#trust-mac">Trust the certificate on this Mac</a></li></ul><a class="edit" href="https://github.com/jaintvn/lynkei/tree/main/site/docs/install.html">Edit this page on GitHub</a></nav>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="22" height="22" style="width:22px;height:22px">Lynkei</a>
+    <a href="https://github.com/jaintvn/lynkei/blob/main/LICENSE">Apache-2.0</a>
+    <a href="https://github.com/jaintvn/lynkei">Source on GitHub</a>
+    <a href="https://github.com/jaintvn/lynkei/releases">Releases</a>
+    <a href="https://github.com/jaintvn/lynkei/issues">Report a problem</a>
+    <span class="push">No account. Your traffic stays on your Mac.</span>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

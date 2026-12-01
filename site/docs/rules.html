@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules and breakpoints · Lynkei</title>
+<meta name="description" content="Change traffic instead of only watching it: mock a response, rewrite a field, send a host elsewhere, slow the network, or hold a call and edit it.">
+<meta name="theme-color" content="#0e1018">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://jaintvn.github.io/lynkei/docs/rules.html">
+<meta property="og:title" content="Rules and breakpoints · Lynkei">
+<meta property="og:description" content="Change traffic instead of only watching it: mock a response, rewrite a field, send a host elsewhere, slow the network, or hold a call and edit it.">
+<meta property="og:image" content="https://jaintvn.github.io/lynkei/assets/social-card.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header docs-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="28" height="28">Lynkei <span class="brand-sub">/ docs</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../docs/index.html" aria-current="page">Tutorials</a>
+      <a href="../docs/mcp.html">AI agents</a>
+      <a href="../docs/troubleshooting.html">Help</a>
+    </nav>
+    <div class="header-actions">
+      <a class="gh" href="https://github.com/jaintvn/lynkei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span>GitHub</span></a>
+      <a class="btn btn-primary" href="../index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+<nav class="sidebar" aria-label="Tutorials"><details open><summary>All tutorials</summary><div class="groups">
+<h2>Get started</h2><ul>
+<li><a href="install.html">Install and first launch</a></li>
+<li><a href="connect.html">Connect a device</a></li>
+<li><a href="iphone-wifi.html">Real iPhone on Wi-Fi</a></li>
+</ul>
+<h2>Features</h2><ul>
+<li><a href="device-proxy.html">Per-device proxy switch</a></li>
+<li><a href="app-names.html">App names and search</a></li>
+<li><a href="device-logs.html">Device logs</a></li>
+<li><a href="compare.html">Compare two builds</a></li>
+<li><a href="scenarios.html">Scenarios</a></li>
+<li><a href="rules.html" aria-current="page">Rules and breakpoints</a></li>
+</ul>
+<h2>AI agents</h2><ul>
+<li><a href="agent-skill.html">The Lynkei skill</a></li>
+<li><a href="mcp.html">MCP server</a></li>
+<li><a href="cli.html">Command line</a></li>
+</ul>
+<h2>Help</h2><ul>
+<li><a href="troubleshooting.html">Troubleshooting</a></li>
+<li><a href="limits.html">Known limits</a></li>
+</ul>
+</div></details></nav>
+<main class="article" id="main">
+<p class="crumbs"><a href="index.html">Tutorials</a> / Features</p>
+<h1>Rules and breakpoints</h1>
+<p class="lede">Change traffic instead of only watching it: mock a response, rewrite a field, send a host elsewhere, slow the network, or hold a call and edit it.</p>
+<div class="meta"><span>5 minutes</span></div>
+
+<h2 id="add">Add a rule</h2>
+<p>Right-click any call to add a rule for it, or open <strong>Rules</strong> and press <strong>+ New rule</strong>. Every rule has an on/off switch, and a live preview shows how many recent calls it would match.</p>
+<figure><img src="../assets/shots/rules.webp" alt="Rules screen showing a Reroute host rule for api.acmeshop.test to 127.0.0.1, with a live preview of the last matching calls" loading="lazy" decoding="async"></figure>
+
+<h2 id="kinds">What a rule can do</h2>
+<div class="table-scroll"><table class="ref"><thead><tr><th>Rule</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Breakpoint</td><td>Holds a matching request or response. Edit status, headers or body, then <strong>Resume</strong> or <strong>Abort</strong>. A forgotten one is released after 5 minutes.</td></tr>
+<tr><td>Mock (map local)</td><td>Answers from a file or from a recorded response. No server needed.</td></tr>
+<tr><td>Redirect (map remote)</td><td>Sends a host to another one, such as staging.</td></tr>
+<tr><td>Modify (rewrite)</td><td>Sets or removes headers, edits JSON fields, replaces text or the whole body, changes the status, delays the reply.</td></tr>
+<tr><td>Reroute host (DNS spoof)</td><td>Connects to another address while the app still sees the original host, so certificates and <code>Host</code> headers stay intact.</td></tr>
+<tr><td>Slow network (throttle)</td><td>3G, Edge, LTE, lossy LTE, high latency or offline, per rule or for everything.</td></tr>
+<tr><td>Block</td><td>Fails any host or path.</td></tr>
+</tbody></table></div>
+<p>Each call in the list shows a badge for every rule that touched it.</p>
+
+<h2 id="rewrite">Rewrite one call</h2>
+<ol class="steps">
+<li>Right-click the call and choose <strong>Rewrite this call…</strong>. The sheet is filled in with its method, host and path.</li>
+<li>Use <strong>Add change</strong> under <strong>Request</strong> or <strong>Response</strong>: pick a header or a JSON field from the call itself and type the new value.</li>
+<li>Press <strong>Save rule</strong>. It applies to live traffic at once.</li>
+</ol>
+
+<h2 id="breakpoints">Hold a call</h2>
+<p>When a breakpoint holds a call, the notch island opens with <strong>Continue</strong>, <strong>Edit…</strong> and <strong>Abort</strong>. From a terminal, <code>lynkei breakpoints wait</code> blocks until something is held.</p>
+
+<h2 id="yaml">Rules are a plain file</h2>
+<p>Everything is saved in <code>rules.yaml</code> (<strong>Edit YAML</strong> opens it), so the same rules work from the command line and for agents.</p>
+<figure class="term"><div class="term-bar"><span>rules.yaml</span><button type="button" class="copybtn" data-copy="cmd-yaml"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="cmd-yaml">version: 1
+rules:
+  - { id: no-ads, kind: block, match: { host: ads.example.com } }
+  - id: mock-products
+    kind: map_local
+    match: { path: /v2/products }
+    file: products.json
+  - id: flags
+    kind: rewrite
+    match: { path: /v2/feature-flags }
+    actions:
+      - set_json: { path: $.flags.new_checkout, value: true }
+  - { id: staging, kind: map_remote, match: { host: api.acme.com }, to: "https://staging.acme.com" }
+  - { id: slow, kind: throttle, match: { path: /images }, profile: 3g }</pre></figure>
+
+<nav class="pager" aria-label="Tutorial pages"><a href="scenarios.html"><small>Previous</small>Scenarios</a><a class="next" href="agent-skill.html"><small>Next</small>The Lynkei skill</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#add">Add a rule</a></li><li><a href="#kinds">What a rule can do</a></li><li><a href="#rewrite">Rewrite one call</a></li><li><a href="#breakpoints">Hold a call</a></li><li><a href="#yaml">Rules are a plain file</a></li></ul><a class="edit" href="https://github.com/jaintvn/lynkei/tree/main/site/docs/rules.html">Edit this page on GitHub</a></nav>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="22" height="22" style="width:22px;height:22px">Lynkei</a>
+    <a href="https://github.com/jaintvn/lynkei/blob/main/LICENSE">Apache-2.0</a>
+    <a href="https://github.com/jaintvn/lynkei">Source on GitHub</a>
+    <a href="https://github.com/jaintvn/lynkei/releases">Releases</a>
+    <a href="https://github.com/jaintvn/lynkei/issues">Report a problem</a>
+    <span class="push">No account. Your traffic stays on your Mac.</span>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

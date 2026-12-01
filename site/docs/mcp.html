@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP server for AI agents · Lynkei</title>
+<meta name="description" content="Lynkei runs an MCP server on this Mac at a fixed address, so Claude Code, Cursor or any MCP client can see the same traffic, devices and rules you see.">
+<meta name="theme-color" content="#0e1018">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://jaintvn.github.io/lynkei/docs/mcp.html">
+<meta property="og:title" content="MCP server for AI agents · Lynkei">
+<meta property="og:description" content="Lynkei runs an MCP server on this Mac at a fixed address, so Claude Code, Cursor or any MCP client can see the same traffic, devices and rules you see.">
+<meta property="og:image" content="https://jaintvn.github.io/lynkei/assets/social-card.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header docs-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="28" height="28">Lynkei <span class="brand-sub">/ docs</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../docs/index.html">Tutorials</a>
+      <a href="../docs/mcp.html" aria-current="page">AI agents</a>
+      <a href="../docs/troubleshooting.html">Help</a>
+    </nav>
+    <div class="header-actions">
+      <a class="gh" href="https://github.com/jaintvn/lynkei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span>GitHub</span></a>
+      <a class="btn btn-primary" href="../index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+<nav class="sidebar" aria-label="Tutorials"><details open><summary>All tutorials</summary><div class="groups">
+<h2>Get started</h2><ul>
+<li><a href="install.html">Install and first launch</a></li>
+<li><a href="connect.html">Connect a device</a></li>
+<li><a href="iphone-wifi.html">Real iPhone on Wi-Fi</a></li>
+</ul>
+<h2>Features</h2><ul>
+<li><a href="device-proxy.html">Per-device proxy switch</a></li>
+<li><a href="app-names.html">App names and search</a></li>
+<li><a href="device-logs.html">Device logs</a></li>
+<li><a href="compare.html">Compare two builds</a></li>
+<li><a href="scenarios.html">Scenarios</a></li>
+<li><a href="rules.html">Rules and breakpoints</a></li>
+</ul>
+<h2>AI agents</h2><ul>
+<li><a href="agent-skill.html">The Lynkei skill</a></li>
+<li><a href="mcp.html" aria-current="page">MCP server</a></li>
+<li><a href="cli.html">Command line</a></li>
+</ul>
+<h2>Help</h2><ul>
+<li><a href="troubleshooting.html">Troubleshooting</a></li>
+<li><a href="limits.html">Known limits</a></li>
+</ul>
+</div></details></nav>
+<main class="article" id="main">
+<p class="crumbs"><a href="index.html">Tutorials</a> / AI agents</p>
+<h1>MCP server for AI agents</h1>
+<p class="lede">Lynkei runs an MCP server on this Mac at a fixed address, so Claude Code, Cursor or any MCP client can see the same traffic, devices and rules you see.</p>
+<div class="meta"><span>2 minutes</span><span>http://127.0.0.1:8890/mcp</span></div>
+
+<h2 id="add">Add the server to your agent</h2>
+<div class="tabs">
+  <div class="tablist" role="tablist" aria-label="Agents">
+    <button type="button" role="tab" id="t-cc" aria-controls="p-cc" aria-selected="true">Claude Code</button>
+    <button type="button" role="tab" id="t-json" aria-controls="p-json" aria-selected="false" tabindex="-1">Other agents (JSON)</button>
+    <button type="button" role="tab" id="t-stdio" aria-controls="p-stdio" aria-selected="false" tabindex="-1">stdio only</button>
+  </div>
+  <div role="tabpanel" id="p-cc" aria-labelledby="t-cc"><figure class="term"><div class="term-bar"><span>Terminal</span><button type="button" class="copybtn" data-copy="cmd-cc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="cmd-cc">claude mcp add --transport http lynkei http://127.0.0.1:8890/mcp</pre></figure></div>
+  <div role="tabpanel" id="p-json" aria-labelledby="t-json" hidden><figure class="term"><div class="term-bar"><span>MCP settings</span><button type="button" class="copybtn" data-copy="cmd-json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="cmd-json">{ "mcpServers": { "lynkei": { "url": "http://127.0.0.1:8890/mcp" } } }</pre></figure></div>
+  <div role="tabpanel" id="p-stdio" aria-labelledby="t-stdio" hidden><figure class="term"><div class="term-bar"><span>Command</span><button type="button" class="copybtn" data-copy="cmd-stdio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="cmd-stdio">npx -y mcp-remote http://127.0.0.1:8890/mcp</pre></figure></div>
+</div>
+<p>Then <strong>restart the agent</strong>: agents read their MCP list when they start. <strong>Help → Connect AI Agent…</strong> in Lynkei shows the same address with copy buttons.</p>
+<figure><img src="../assets/shots/agents.webp" alt="Connect an AI agent sheet: the server running at http://127.0.0.1:8890/mcp, the JSON to paste, and three setup steps" loading="lazy" decoding="async"></figure>
+
+<h2 id="fixed">Why the address never changes</h2>
+<p>It's <code>127.0.0.1</code>, so Wi-Fi, VPN and IP changes never matter: add it once. It only answers requests from this Mac, and web pages in your browser are refused. If something else uses port 8890, the sheet lets you pick another port; update your agent once.</p>
+
+<h2 id="tools">What agents get</h2>
+<div class="table-scroll"><table class="ref"><tbody>
+<tr><th>Devices</th><td><code>list_devices</code> <code>connect_device</code> <code>set_device_proxy</code> <code>disconnect_device</code></td></tr>
+<tr><th>Traffic</th><td><code>search_traffic</code> <code>get_transaction</code> <code>clear_traffic</code> <code>send_request</code> <code>repeat_request</code> <code>compare_captures</code></td></tr>
+<tr><th>Rules</th><td><code>list_rules</code> <code>add_rule</code> <code>toggle_rule</code> <code>delete_rule</code> <code>set_throttle</code> <code>set_ssl_decrypt</code></td></tr>
+<tr><th>Breakpoints</th><td><code>list_paused</code> <code>wait_paused</code> <code>resume_paused</code> <code>abort_paused</code></td></tr>
+<tr><th>Scenarios</th><td><code>record_scenario</code> <code>list_scenarios</code> <code>replay_scenario</code> <code>stop_scenario</code> <code>delete_scenario</code></td></tr>
+<tr><th>Resources</th><td><code>lynkei://status</code> <code>rules</code> <code>devices</code> <code>paused</code> <code>traffic</code></td></tr>
+<tr><th>Prompts</th><td><code>debug_failing_endpoint</code> <code>mock_api_offline</code> <code>find_slow_calls</code></td></tr>
+</tbody></table></div>
+
+<h2 id="safe">Safe by default</h2>
+<p><code>Authorization</code>, cookies and API-key headers are hidden, and bodies are left out, unless the agent asks for them explicitly with <code>include_secrets</code> or <code>include_bodies</code>.</p>
+
+<h2 id="doctor">Check the setup</h2>
+<figure class="term"><div class="term-bar"><span>Terminal</span><button type="button" class="copybtn" data-copy="cmd-doctor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="label">Copy</span></button></div><pre id="cmd-doctor">/Applications/Lynkei.app/Contents/Helpers/lynkei-mcp doctor</pre></figure>
+<p>It prints the binary, engine and socket it found. Agents work while Lynkei is open; close the app and they can't connect until you reopen it, with nothing to reconfigure.</p>
+
+<nav class="pager" aria-label="Tutorial pages"><a href="agent-skill.html"><small>Previous</small>The Lynkei skill</a><a class="next" href="cli.html"><small>Next</small>Command line</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#add">Add the server to your agent</a></li><li><a href="#fixed">Why the address never changes</a></li><li><a href="#tools">What agents get</a></li><li><a href="#safe">Safe by default</a></li><li><a href="#doctor">Check the setup</a></li></ul><a class="edit" href="https://github.com/jaintvn/lynkei/tree/main/site/docs/mcp.html">Edit this page on GitHub</a></nav>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="22" height="22" style="width:22px;height:22px">Lynkei</a>
+    <a href="https://github.com/jaintvn/lynkei/blob/main/LICENSE">Apache-2.0</a>
+    <a href="https://github.com/jaintvn/lynkei">Source on GitHub</a>
+    <a href="https://github.com/jaintvn/lynkei/releases">Releases</a>
+    <a href="https://github.com/jaintvn/lynkei/issues">Report a problem</a>
+    <span class="push">No account. Your traffic stays on your Mac.</span>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

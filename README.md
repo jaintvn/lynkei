@@ -83,7 +83,6 @@ Grab the build for your Mac from the [latest release](https://github.com/jaintvn
 </div>
 
 - **Compare two builds.** *More → Compare two builds…* (or `lynkei compare before.lynkei after.lynkei`) lines up two captures of the same flow and shows what changed: calls that now fail, JSON fields that disappeared or changed type, new or dropped endpoints, slower or bigger responses, calls made more often. It compares what the server does, never the data, so different accounts and timestamps don't show up as differences. Match by path only to compare staging with production. The screen lists the sessions you saved or opened lately, so there's rarely a file dialog.
-- **Real app names.** Every call shows the app that made it: its name and bundle id or Android package (found from the app bundle on a Mac or simulator, and from the device itself over `adb`), or just the package when the name isn't known. Never the device name.
 - **Live traffic list** with status, method, type badge, host, device, duration bar and size. Filter by status class, method, content type, device or API version, or group calls by endpoint.
 - **Resizable panels.** Drag the sidebar and inspector edges to give long endpoints room; the table adapts its columns as you resize.
 - **Inspector** with *Overview, Request, Response, Timing* and *Logs* tabs, a full-size body viewer (pretty JSON, search, edit, field view) and one-click **Copy cURL**.

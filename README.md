@@ -88,7 +88,6 @@ Grab the build for your Mac from the [latest release](https://github.com/jaintvn
 - **Inspector** with *Overview, Request, Response, Timing* and *Logs* tabs, a full-size body viewer (pretty JSON, search, edit, field view) and one-click **Copy cURL**.
 - **Search language:** `status:5xx host:api path:/v2/* duration:>800ms size:>1MB body:"out of stock" header:x-app-version=3.4 state:failed app:AcmeShop`. Bare words match URLs, headers and bodies. Prefix `-` to negate.
 - **Searchable history** stored in SQLite with full-text search, so yesterday's session is still there.
-- **App and device attribution:** every call shows the app that made it and the device it came from: an iOS Simulator by name, an Android phone or emulator by model, or this Mac.
 - **Favourites** for the endpoints you watch most.
 - **HAR import and export** (HAR 1.2), compatible with browsers and Charles.
 - **Compose and Repeat:** write a request or resend a captured one, edited, up to 200 times, one by one or all at once. Great for retry and race checks.

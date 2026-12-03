@@ -69,6 +69,20 @@ async fn origin_handler(
             .body(Full::new(Bytes::from_static(b"host header on h2")).boxed())
             .unwrap());
     }
+    if req.uri().path() == "/logo.png" {
+        // A real 1x1 PNG.
+        const PNG: &[u8] = &[
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
+            0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00,
+            0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78,
+            0x9C, 0x63, 0xF8, 0xFF, 0xFF, 0x3F, 0x00, 0x05, 0xFE, 0x02, 0xFE, 0xA7, 0x35, 0x81,
+            0x84, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+        ];
+        return Ok(Response::builder()
+            .header("content-type", "image/png")
+            .body(Full::new(Bytes::from_static(PNG)).boxed())
+            .unwrap());
+    }
     if req.uri().path() == "/grpc" {
         let te_ok = req.headers().get("te").is_some_and(|v| v == "trailers");
         let mut trailers = http::HeaderMap::new();
@@ -324,6 +338,27 @@ async fn forwards_plain_http_and_serves_ca_download() {
     assert_eq!(ca.status, 200);
     assert!(String::from_utf8_lossy(&ca.body).starts_with("-----BEGIN CERTIFICATE-----"));
     let _: SocketAddr = proxy.local_addr;
+}
+
+#[tokio::test]
+async fn image_responses_are_kept_for_the_preview() {
+    use base64::Engine;
+    let http_port = start_http_origin().await;
+    let (_tls_port, origin_ca) = start_https_origin().await;
+    let (proxy, log, _lynkei_ca) = start_proxy(origin_ca, &[]).await;
+    let res = fetch_via_proxy(
+        proxy.local_addr,
+        &format!("http://127.0.0.1:{http_port}/logo.png"),
+        &[],
+    )
+    .await
+    .unwrap();
+    assert_eq!(res.status, 200);
+    let txs = wait_for(&log, 1).await;
+    let image = txs[0].response_image.as_deref().expect("image kept");
+    let bytes = base64::engine::general_purpose::STANDARD.decode(image).unwrap();
+    assert_eq!(bytes, res.body.to_vec(), "the same bytes the app received");
+    assert!(txs[0].response_body_preview.is_none());
 }
 
 /// Simulates VPN capture: the app's connection arrives as a raw stream aimed at an IP address,

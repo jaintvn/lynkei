@@ -32,6 +32,8 @@ struct SharedCall: Codable {
     var responseBodySize: UInt64
     var requestBodyPreview: String?
     var responseBodyPreview: String?
+    /// An image response, base64 encoded (so a saved session keeps its pictures).
+    var responseImage: String?
     var clientAddr: String
     var websocketMessages: [SharedWs]
     var clientProcess: String?
@@ -104,7 +106,7 @@ enum SessionIO {
                        port: t.port, path: t.path, status: t.status, state: stateName(t.state), error: t.error, decrypted: t.decrypted,
                        httpVersion: t.httpVersion, upstreamHttpVersion: t.upstreamHttpVersion, requestHeaders: headers(t.requestHeaders),
                        responseHeaders: headers(t.responseHeaders), requestBodySize: t.requestBodySize, responseBodySize: t.responseBodySize,
-                       requestBodyPreview: t.requestBodyPreview, responseBodyPreview: t.responseBodyPreview, clientAddr: t.clientAddr,
+                       requestBodyPreview: t.requestBodyPreview, responseBodyPreview: t.responseBodyPreview, responseImage: t.responseImage, clientAddr: t.clientAddr,
                        websocketMessages: t.websocketMessages.map { SharedWs(sent: $0.sent, kind: $0.kind, size: $0.size, preview: $0.preview, atMs: $0.atMs) },
                        clientProcess: t.clientProcess, appName: t.appName, appId: t.appId, clientDevice: t.clientDevice, appliedRules: t.appliedRules)
         }
@@ -161,7 +163,7 @@ enum SessionIO {
                 requestHeaders: c.requestHeaders.map { FfiHeader(name: $0.name, value: $0.value) },
                 responseHeaders: c.responseHeaders.map { FfiHeader(name: $0.name, value: $0.value) },
                 requestBodySize: c.requestBodySize, responseBodySize: c.responseBodySize, requestBodyPreview: c.requestBodyPreview,
-                responseBodyPreview: c.responseBodyPreview, clientAddr: c.clientAddr,
+                responseBodyPreview: c.responseBodyPreview, responseImage: c.responseImage, clientAddr: c.clientAddr,
                 websocketMessages: c.websocketMessages.map { FfiWsMessage(sent: $0.sent, kind: $0.kind, size: $0.size, preview: $0.preview, atMs: $0.atMs) },
                 clientProcess: c.clientProcess, appName: c.appName, appId: c.appId, clientDevice: c.clientDevice, appliedRules: c.appliedRules)
         }

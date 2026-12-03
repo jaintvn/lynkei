@@ -40,16 +40,168 @@ private let truncationMarker = "\n…[truncated]"
     }
 }
 
+/// A picture found in a response: PNG, JPEG, GIF, WebP and the like from the captured bytes, SVG from
+/// its text. Decoded once and kept while the same call stays on screen.
+@MainActor enum ResponseImage {
+    struct Picture {
+        let image: NSImage
+        let format: String
+        let pixels: CGSize
+        let bytes: Int
+        let isSVG: Bool
+    }
+
+    private static var memo: (key: String, picture: Picture?)?
+
+    static func of(_ tx: FfiTransaction) -> Picture? {
+        let key = "\(tx.id)|\(tx.responseBodySize)|\(tx.responseImage?.utf8.count ?? 0)|\(tx.responseBodyPreview?.utf8.count ?? 0)"
+        if let m = memo, m.key == key { return m.picture }
+        let p = load(tx)
+        memo = (key, p)
+        return p
+    }
+
+    private static func mime(_ tx: FfiTransaction) -> String {
+        (tx.responseHeaders.first { $0.name.lowercased() == "content-type" }?.value ?? "")
+            .split(separator: ";").first.map { $0.trimmingCharacters(in: .whitespaces).lowercased() } ?? ""
+    }
+
+    private static func load(_ tx: FfiTransaction) -> Picture? {
+        let type = mime(tx)
+        if let b64 = tx.responseImage, let data = Data(base64Encoded: b64), let img = NSImage(data: data) {
+            return Picture(image: img, format: format(of: data, mime: type), pixels: pixels(img), bytes: data.count, isSVG: false)
+        }
+        if type.contains("svg"), let text = tx.responseBodyPreview, !text.hasSuffix(truncationMarker),
+           let data = text.data(using: .utf8), let img = NSImage(data: data) {
+            return Picture(image: img, format: "SVG", pixels: img.size, bytes: data.count, isSVG: true)
+        }
+        return nil
+    }
+
+    private static func pixels(_ img: NSImage) -> CGSize {
+        if let rep = img.representations.compactMap({ $0 as? NSBitmapImageRep }).max(by: { $0.pixelsWide < $1.pixelsWide }) {
+            return CGSize(width: rep.pixelsWide, height: rep.pixelsHigh)
+        }
+        return img.size
+    }
+
+    private static func format(of data: Data, mime: String) -> String {
+        let b = [UInt8](data.prefix(12))
+        if b.starts(with: [0x89, 0x50, 0x4E, 0x47]) { return "PNG" }
+        if b.starts(with: [0xFF, 0xD8, 0xFF]) { return "JPEG" }
+        if b.starts(with: [0x47, 0x49, 0x46]) { return "GIF" }
+        if b.count >= 12, b[0...3] == [0x52, 0x49, 0x46, 0x46], b[8...11] == [0x57, 0x45, 0x42, 0x50] { return "WebP" }
+        if b.starts(with: [0x42, 0x4D]) { return "BMP" }
+        if b.starts(with: [0, 0, 1, 0]) { return "ICO" }
+        if b.count >= 12, b[4...7] == [0x66, 0x74, 0x79, 0x70] { return "HEIC/AVIF" }
+        let sub = mime.split(separator: "/").last.map(String.init) ?? ""
+        return sub.isEmpty ? "Image" : sub.uppercased()
+    }
+}
+
+/// An image response drawn on a checkerboard (so transparency shows), fitted to the panel or at its
+/// real size, with copy and save.
+struct ImagePreview: View {
+    let picture: ResponseImage.Picture
+    let tx: FfiTransaction
+    @State private var fit = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Group {
+                if fit {
+                    Image(nsImage: picture.image)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView([.horizontal, .vertical]) {
+                        Image(nsImage: picture.image)
+                            .interpolation(.high)
+                            .frame(width: max(picture.pixels.width, 1), height: max(picture.pixels.height, 1))
+                            .padding(10)
+                    }
+                }
+            }
+            .frame(height: 320)
+            .background(Checkerboard())
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line2))
+            HStack(spacing: 8) {
+                Button(fit ? "Actual size" : "Fit") { fit.toggle() }
+                Button("Copy image") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.writeObjects([picture.image])
+                }
+                Button("Save…") { save() }
+                Text("\(picture.format) · \(Int(picture.pixels.width)) × \(Int(picture.pixels.height))\(picture.isSVG ? "" : " px") · \(formatBytes(UInt64(picture.bytes)))")
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.faint)
+            }
+            .buttonStyle(PillButtonStyle())
+        }
+    }
+
+    private func save() {
+        let panel = NSSavePanel()
+        let name = tx.path.split(separator: "?").first.flatMap { $0.split(separator: "/").last }.map(String.init) ?? "image"
+        let ext = picture.format.lowercased() == "jpeg" ? "jpg" : picture.format.lowercased()
+        panel.nameFieldStringValue = name.contains(".") ? name : "\(name.isEmpty ? "image" : name).\(ext)"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        if let b64 = tx.responseImage, let data = Data(base64Encoded: b64) {
+            try? data.write(to: url)
+        } else if let text = tx.responseBodyPreview {
+            try? text.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+}
+
+/// Light and dark squares behind a picture, the usual way to show transparency.
+private struct Checkerboard: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = 10
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(white: 0.20)))
+            var y: CGFloat = 0
+            var row = 0
+            while y < size.height {
+                var x: CGFloat = row % 2 == 0 ? 0 : s
+                while x < size.width {
+                    ctx.fill(Path(CGRect(x: x, y: y, width: s, height: s)), with: .color(Color(white: 0.26)))
+                    x += 2 * s
+                }
+                y += s
+                row += 1
+            }
+        }
+    }
+}
+
 /// The body in the inspector: the whole text, scrollable and selectable, with a button for the
-/// full search-and-edit view.
+/// full search-and-edit view. An image response is drawn instead (SVG also keeps its source).
 struct BodyView: View {
     let tx: FfiTransaction
     let isRequest: Bool
     @State private var showSheet = false
+    @State private var showSource = false
 
     var body: some View {
+        if !isRequest, let picture = ResponseImage.of(tx) {
+            VStack(alignment: .leading, spacing: 8) {
+                if picture.isSVG {
+                    PillGroup(items: [false, true], title: { $0 ? "Source" : "Preview" }, selection: $showSource, height: 24)
+                }
+                if picture.isSVG && showSource { textBody } else { ImagePreview(picture: picture, tx: tx) }
+            }
+        } else {
+            textBody
+        }
+    }
+
+    private var textBody: some View {
         let captured = CapturedBody(tx: tx, isRequest: isRequest)
-        VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
             if let shown = captured.display {
                 CodeText(text: .constant(shown))
                     .frame(height: 280)

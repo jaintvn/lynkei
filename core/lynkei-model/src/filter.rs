@@ -467,6 +467,7 @@ mod tests {
             response_body_size: 2048,
             request_body_preview: None,
             response_body_preview: Some(r#"{"error":"PAYMENT_PROVIDER_TIMEOUT"}"#.into()),
+            response_image: None,
             client_addr: "10.0.0.2:5000".into(),
             websocket_messages: vec![],
             client_process: None,

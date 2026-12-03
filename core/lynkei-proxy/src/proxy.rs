@@ -30,7 +30,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::oneshot;
 use tokio_rustls::TlsAcceptor;
 
-use crate::body::{body_preview, strip_hop_by_hop};
+use crate::body::{body_preview, image_of, strip_hop_by_hop};
 use crate::breakpoints::{BreakPhase, Breakpoints, Decision, Paused};
 use crate::ca::{CertAuthority, SniResolver};
 use crate::dns::{SpoofResolver, Spoofs};
@@ -1301,6 +1301,7 @@ async fn forward(
         t.request_body_preview = preview(&req_headers, &req, max);
         t.response_body_size = resp.total;
         t.response_body_preview = preview(&resp_headers, &resp, max);
+        t.response_image = image_of(&resp_headers, &resp.captured, !resp.truncated && resp.error.is_none());
         t.duration_ms = started.elapsed().as_millis() as u64;
         match resp.error {
             Some(e) => {
@@ -1597,6 +1598,7 @@ fn answer_early(
             t.response_body_size = body.len() as u64;
             t.response_body_preview =
                 body_preview(response.headers(), &body, shared.cfg.max_preview_bytes);
+            t.response_image = image_of(response.headers(), &body, true);
             t.state = TransactionState::Complete;
             t.duration_ms = started.elapsed().as_millis() as u64;
             t.applied_rules = vec![rule];
@@ -1675,6 +1677,7 @@ fn base_transaction(
         response_body_size: 0,
         request_body_preview: None,
         response_body_preview: None,
+        response_image: None,
         client_addr: peer.to_string(),
         websocket_messages: vec![],
         client_process: None,

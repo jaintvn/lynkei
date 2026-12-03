@@ -192,7 +192,7 @@ final class IslandController {
         }
     }
 
-    var recentFailures: Int { store.islandRows.filter(isFailure).count }
+    var recentFailures: Int { store.memo("islandFailures|\(store.islandFavouritesOnly)") { store.islandRows.filter(isFailure).count } }
     var unseenFailures: Int { max(0, recentFailures - failuresSeen) }
 
     private func isFailure(_ t: FfiTransaction) -> Bool { t.state == .failed || (t.status ?? 0) >= 500 }
@@ -270,7 +270,7 @@ final class IslandController {
         }
         return held
             ? CGSize(width: max(400, compactWidth), height: g.barHeight + 6 + 98)
-            : CGSize(width: max(expandedWidth, compactWidth), height: g.barHeight + 6 + 286)
+            : CGSize(width: max(expandedWidth, compactWidth), height: g.barHeight + 6 + 318)
     }
 }
 
@@ -373,6 +373,7 @@ struct IslandExpanded: View {
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 deviceTabs
+                filterRow
                 calls
                 toggles
             }
@@ -409,6 +410,21 @@ struct IslandExpanded: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// Favourites (the default) or every call.
+    private var filterRow: some View {
+        HStack(spacing: 6) {
+            Button { store.islandFavouritesOnly = true } label: { Label("Favourites", systemImage: "star.fill") }
+                .buttonStyle(IslandChip(on: store.islandFavouritesOnly))
+            Button { store.islandFavouritesOnly = false } label: { Text("All calls") }
+                .buttonStyle(IslandChip(on: !store.islandFavouritesOnly))
+            Spacer(minLength: 0)
+            if store.islandFavouritesOnly && !store.hasFavourites {
+                Text("Star an app or endpoint to pin it")
+                    .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
             }
         }
     }

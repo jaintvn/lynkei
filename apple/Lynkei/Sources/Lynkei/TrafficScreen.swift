@@ -277,6 +277,11 @@ struct TrafficScreen: View {
     }
 
     private var rows: [FfiTransaction] {
+        let key = "rows|\(store.search)|\(store.source ?? "")|\(store.appFilter ?? "")|\(store.deviceFilter ?? "")|\(store.endpointFilter ?? "")|\(store.focusMode)|\(statusFilter)|\(methodFilter ?? "")|\(typeFilter ?? "")|\(versionFilter ?? "")|\(deviceFilter ?? "")"
+        return store.memo(key) { filteredRows() }
+    }
+
+    private func filteredRows() -> [FfiTransaction] {
         base.filter { t in
             if statusFilter == "failed", !(t.state == .failed || (t.status ?? 0) >= 500) { return false }
             if statusFilter != "all", statusFilter != "failed", statusGroup(t) != statusFilter { return false }
@@ -341,7 +346,7 @@ struct TrafficScreen: View {
             .padding(.leading, indent)
             .contentShape(Rectangle())
             .onTapGesture { store.selection = tx.id }
-            .contextMenu { ruleMenu(for: tx) }
+            .contextMenu { RowMenu(tx: tx) }
             .id(tx.id)
     }
 
@@ -363,16 +368,32 @@ struct TrafficScreen: View {
             .help("Group calls to the same endpoint, or list every call")
     }
 
+    private struct ChipStats {
+        let counts: [String: Int]
+        let methods: [String]
+        let types: [String]
+        let devices: [String]
+        let versions: [String]
+    }
+
     private var chips: some View {
         let list = base
-        let counts: [String: Int] = [
-            "all": list.count,
-            "2xx": list.filter { statusGroup($0) == "2xx" }.count,
-            "3xx": list.filter { statusGroup($0) == "3xx" }.count,
-            "4xx": list.filter { statusGroup($0) == "4xx" }.count,
-            "5xx": list.filter { statusGroup($0) == "5xx" }.count,
-            "failed": list.filter { $0.state == .failed || ($0.status ?? 0) >= 500 }.count,
-        ]
+        let stats = store.memo("chips|\(store.search)|\(store.source ?? "")|\(store.appFilter ?? "")|\(store.deviceFilter ?? "")|\(store.endpointFilter ?? "")|\(store.focusMode)") {
+            ChipStats(
+                counts: [
+                    "all": list.count,
+                    "2xx": list.filter { statusGroup($0) == "2xx" }.count,
+                    "3xx": list.filter { statusGroup($0) == "3xx" }.count,
+                    "4xx": list.filter { statusGroup($0) == "4xx" }.count,
+                    "5xx": list.filter { statusGroup($0) == "5xx" }.count,
+                    "failed": list.filter { $0.state == .failed || ($0.status ?? 0) >= 500 }.count,
+                ],
+                methods: Array(Set(list.map(\.method))).sorted(),
+                types: Array(Set(list.map(Analytics.typeBadge))).filter { !$0.isEmpty }.sorted(),
+                devices: Array(Set(list.map(Analytics.deviceLabel))).sorted(),
+                versions: Array(Set(list.compactMap { Analytics.apiVersion($0.path) })).sorted())
+        }
+        let counts = stats.counts
         let defs: [(String, String, Color)] = [
             ("all", "All", Theme.muted), ("2xx", "2xx", Theme.s2xx), ("3xx", "3xx", Theme.s3xx),
             ("4xx", "4xx", Theme.s4xx), ("5xx", "5xx", Theme.s5xx), ("failed", "Failed", Theme.failed),
@@ -394,10 +415,10 @@ struct TrafficScreen: View {
                 }
                 .buttonStyle(.plain)
             }
-            facet("Method", value: methodFilter, options: Array(Set(list.map(\.method))).sorted()) { methodFilter = $0 }
-            facet("Type", value: typeFilter, options: Array(Set(list.map(Analytics.typeBadge))).filter { !$0.isEmpty }.sorted()) { typeFilter = $0 }
-            facet("Device", value: deviceFilter, options: Array(Set(list.map(Analytics.deviceLabel))).sorted()) { deviceFilter = $0 }
-            facet("API version", value: versionFilter, options: Array(Set(list.compactMap { Analytics.apiVersion($0.path) })).sorted()) { versionFilter = $0 }
+            facet("Method", value: methodFilter, options: stats.methods) { methodFilter = $0 }
+            facet("Type", value: typeFilter, options: stats.types) { typeFilter = $0 }
+            facet("Device", value: deviceFilter, options: stats.devices) { deviceFilter = $0 }
+            facet("API version", value: versionFilter, options: stats.versions) { versionFilter = $0 }
             if let key = store.endpointFilter {
                 Button { store.endpointFilter = nil } label: {
                     HStack(spacing: 5) {
@@ -463,31 +484,19 @@ struct TrafficScreen: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 
-    @ViewBuilder
-    private func ruleMenu(for tx: FfiTransaction) -> some View {
-        Button("Modify this call…") { sheets.rewriting = RewriteDraft(copying: tx) }
-        Divider()
-        Button("Repeat") { store.repeatNow(tx) }
-        Button("Edit & Repeat…") { sheets.composing = ComposeDraft(copying: tx) }
-        Divider()
-        Button("Pause calls to \(tx.host)\(tx.path.split(separator: "?").first.map { String($0) } ?? "")") { store.addQuickRule("breakpoint", for: tx) }
-        Button("Block this request") { store.addQuickRule("block", for: tx) }
-        Button("Mock with a file…") { sheets.mapLocalFor = tx }
-        Button("Send \(tx.host) to another address…") { sheets.dnsFor = tx }
-        Divider()
-        Button("Slow to 3G") { store.addQuickRule("throttle-3g", for: tx) }
-        Button("Make it fail (offline)") { store.addQuickRule("offline", for: tx) }
-    }
-
     private func footer(shown: Int) -> some View {
         HStack(spacing: 16) {
             Text("**\(shown)** of \(store.transactions.count) requests")
                 .foregroundStyle(Theme.muted)
-            let failing = store.transactions.filter { $0.state == .failed || ($0.status ?? 0) >= 500 }.count
+            let totals = store.memo("footer") {
+                (failing: store.transactions.filter { $0.state == .failed || ($0.status ?? 0) >= 500 }.count,
+                 bytes: store.transactions.reduce(UInt64(0)) { $0 + $1.responseBodySize + $1.requestBodySize })
+            }
+            let failing = totals.failing
             if failing > 0 {
                 Text("\(Text("●").foregroundStyle(Theme.s5xx)) \(failing) failing")
             }
-            Text(formatBytes(store.transactions.reduce(0) { $0 + $1.responseBodySize + $1.requestBodySize }))
+            Text(formatBytes(totals.bytes))
             if let simMessage { Text(simMessage).foregroundStyle(Theme.accent) }
             if let m = store.ruleMessage { Text(m).foregroundStyle(Theme.s5xx).lineLimit(1) }
             if let err = store.errorMessage { Text(err).foregroundStyle(Theme.s5xx).lineLimit(1) }
@@ -591,7 +600,7 @@ struct TrafficSidebar: View {
     var body: some View {
         // Redo the counts once a second rather than on every captured call.
         TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let hosts = hostSummary()
+            let hosts = store.memo("hosts|\(store.paused.map(\.url).joined(separator: ","))") { hostSummary() }
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     devices
@@ -930,5 +939,29 @@ struct PaneDivider: View {
                     .onEnded { _ in start = nil }
             )
             .onTapGesture(count: 2) { width = grows == .right ? 220 : 440 }
+    }
+}
+
+
+/// The right-click menu of a row. A separate view, so its buttons are built only when the menu
+/// opens, not for every row on every redraw.
+private struct RowMenu: View {
+    let tx: FfiTransaction
+    @Environment(TrafficStore.self) private var store
+    @Environment(Sheets.self) private var sheets
+
+    var body: some View {
+        Button("Modify this call…") { sheets.rewriting = RewriteDraft(copying: tx) }
+        Divider()
+        Button("Repeat") { store.repeatNow(tx) }
+        Button("Edit & Repeat…") { sheets.composing = ComposeDraft(copying: tx) }
+        Divider()
+        Button("Pause calls to \(tx.host)\(tx.path.split(separator: "?").first.map { String($0) } ?? "")") { store.addQuickRule("breakpoint", for: tx) }
+        Button("Block this request") { store.addQuickRule("block", for: tx) }
+        Button("Mock with a file…") { sheets.mapLocalFor = tx }
+        Button("Send \(tx.host) to another address…") { sheets.dnsFor = tx }
+        Divider()
+        Button("Slow to 3G") { store.addQuickRule("throttle-3g", for: tx) }
+        Button("Make it fail (offline)") { store.addQuickRule("offline", for: tx) }
     }
 }

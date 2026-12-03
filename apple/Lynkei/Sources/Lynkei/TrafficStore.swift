@@ -64,9 +64,32 @@ final class TrafficStore {
     func toggleFavEndpoint(_ key: String) { if favEndpoints.contains(key) { favEndpoints.remove(key) } else { favEndpoints.insert(key) } }
     /// Only favourites, if there are any (the island always works this way).
     func favouritesOnly(_ rows: [FfiTransaction]) -> [FfiTransaction] { hasFavourites ? rows.filter(isFavourite) : rows }
-    /// The newest calls the island looks at: favourites only when some are set.
-    var islandRows: [FfiTransaction] { favouritesOnly(Array(transactions.suffix(3000))) }
+    /// The island shows favourites only (the default) or everything. With no favourites set there is
+    /// nothing to narrow by, so it shows everything either way.
+    var islandFavouritesOnly: Bool = UserDefaults.standard.object(forKey: "islandFavouritesOnly") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(islandFavouritesOnly, forKey: "islandFavouritesOnly"); revision &+= 1 }
+    }
+    /// The newest calls the island looks at. Worked out once per change of the list: the island asks
+    /// several times a second, and each answer means testing thousands of calls.
+    var islandRows: [FfiTransaction] {
+        memo("islandRows|\(islandFavouritesOnly)") {
+            let recent = Array(transactions.suffix(3000))
+            return islandFavouritesOnly ? favouritesOnly(recent) : recent
+        }
+    }
     @ObservationIgnored private var revision = 0
+    @ObservationIgnored private var memos: [String: (revision: Int, value: Any)] = [:]
+
+    /// Something worked out from every call (counts, summaries), kept until the list changes again.
+    /// A view re-renders for many reasons (hover, typing, a resize); without this each one re-scans
+    /// thousands of calls. Reading `transactions` first keeps the calling view subscribed to changes.
+    func memo<T>(_ key: String, _ build: () -> T) -> T {
+        _ = transactions.count
+        if let m = memos[key], m.revision == revision, let v = m.value as? T { return v }
+        let v = build()
+        memos[key] = (revision, v)
+        return v
+    }
     @ObservationIgnored private var cache: (revision: Int, rows: [FfiTransaction])?
     @ObservationIgnored private var parsed: (query: String, filter: TrafficFilter?, error: String?)?
 
@@ -253,7 +276,7 @@ final class TrafficStore {
             let engine = try self.engine ?? LynkeiEngine(dataDir: Self.dataDirectory.path)
             self.engine = engine
             let listener = Listener { [weak self] tx in
-                Task { @MainActor in self?.append(tx) }
+                Task { @MainActor in self?.enqueue(tx) }
             }
             // Listen on all interfaces so iPhones on the same Wi-Fi can connect later.
             let bound = try engine.start(listenIp: "0.0.0.0", port: requested, listener: listener)
@@ -328,7 +351,30 @@ final class TrafficStore {
     /// Position of each transaction id in `transactions`, so a later event (same id) replaces the row.
     private var indexById: [UInt64: Int] = [:]
 
-    func appendImported(_ tx: FfiTransaction) { append(tx) }
+    func appendImported(_ tx: FfiTransaction) { flushPending(); append(tx) }
+
+    /// Events from the engine arrive several per request (started, answered, finished). Applying
+    /// each one re-draws the whole window, so they are gathered and applied a few times a second.
+    @ObservationIgnored private var pending: [FfiTransaction] = []
+    @ObservationIgnored private var flushScheduled = false
+
+    private func enqueue(_ tx: FfiTransaction) {
+        pending.append(tx)
+        guard !flushScheduled else { return }
+        flushScheduled = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            self?.flushPending()
+        }
+    }
+
+    private func flushPending() {
+        flushScheduled = false
+        guard !pending.isEmpty else { return }
+        let batch = pending
+        pending.removeAll(keepingCapacity: true)
+        for tx in batch { append(tx) }
+    }
 
     private func append(_ tx: FfiTransaction) {
         revision &+= 1

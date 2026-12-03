@@ -865,6 +865,7 @@ mod tests {
             response_body_size: body.len() as u64,
             request_body_preview: None,
             response_body_preview: Some(body.into()),
+            response_image: None,
             client_addr: "127.0.0.1:1".into(),
             websocket_messages: vec![],
             client_process: None,

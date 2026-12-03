@@ -139,6 +139,7 @@ pub fn load(text: &str) -> Result<Capture, String> {
                 response_body_size: c.response_body_size,
                 request_body_preview: c.request_body_preview,
                 response_body_preview: c.response_body_preview,
+                response_image: None,
                 client_addr: c.client_addr,
                 websocket_messages: vec![],
                 client_process: c.client_process,

@@ -107,6 +107,49 @@ pub fn body_preview(headers: &HeaderMap, body: &[u8], max_bytes: usize) -> Optio
     Some(text)
 }
 
+/// Largest image body (after decompression) kept for the preview.
+pub const MAX_IMAGE_BYTES: usize = 3 * 1024 * 1024;
+
+/// The bytes of an image response, base64 encoded, when the body is an image Lynkei can show.
+/// `None` for everything else, and for a body that was only partly captured.
+pub fn image_of(headers: &HeaderMap, body: &[u8], complete: bool) -> Option<String> {
+    use base64::Engine;
+    if !complete || body.is_empty() {
+        return None;
+    }
+    let content_type = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if content_type.contains("svg") {
+        return None; // text: shown from the body preview
+    }
+    let raw = decode_body(headers, body, MAX_IMAGE_BYTES + 1)?;
+    if raw.len() > MAX_IMAGE_BYTES {
+        return None;
+    }
+    let by_type = content_type.starts_with("image/");
+    let by_bytes = sniff_image(&raw);
+    if !(by_bytes || by_type) {
+        return None;
+    }
+    Some(base64::engine::general_purpose::STANDARD.encode(raw))
+}
+
+/// Recognises the common image formats by their first bytes.
+fn sniff_image(b: &[u8]) -> bool {
+    b.starts_with(&[0x89, b'P', b'N', b'G'])
+        || b.starts_with(&[0xFF, 0xD8, 0xFF])
+        || b.starts_with(b"GIF8")
+        || (b.len() > 12 && &b[0..4] == b"RIFF" && &b[8..12] == b"WEBP")
+        || b.starts_with(b"BM")
+        || b.starts_with(&[0, 0, 1, 0])
+        || b.starts_with(b"II*\0")
+        || b.starts_with(b"MM\0*")
+        || (b.len() > 12 && &b[4..8] == b"ftyp" && (&b[8..12] == b"heic" || &b[8..12] == b"avif" || &b[8..12] == b"mif1"))
+}
+
 /// The body with any gzip, deflate, Brotli or zstd content-encoding removed. `None` for encodings Lynkei cannot decode.
 pub fn decode_body(headers: &HeaderMap, body: &[u8], max_bytes: usize) -> Option<Vec<u8>> {
     let encoding = headers
@@ -257,6 +300,43 @@ mod tests {
         let h = json_headers("compress");
         let p = body_preview(&h, b"abc", 1024).unwrap();
         assert!(p.contains("compress-encoded body"));
+    }
+
+    #[test]
+    fn keeps_png_and_skips_text_and_partial_bodies() {
+        let png = [0x89, b'P', b'N', b'G', 13, 10, 26, 10, 0, 0, 0, 0];
+        let mut h = HeaderMap::new();
+        h.insert("content-type", HeaderValue::from_static("image/png"));
+        let b64 = image_of(&h, &png, true).unwrap();
+        assert_eq!(b64, "iVBORw0KGgoAAAAA");
+        assert!(image_of(&h, &png, false).is_none(), "a truncated image cannot be drawn");
+
+        let mut json = HeaderMap::new();
+        json.insert("content-type", HeaderValue::from_static("application/json"));
+        assert!(image_of(&json, br#"{"a":1}"#, true).is_none());
+
+        // wrong or missing content type, right bytes
+        let mut bin = HeaderMap::new();
+        bin.insert("content-type", HeaderValue::from_static("application/octet-stream"));
+        assert!(image_of(&bin, &png, true).is_some());
+
+        // SVG is text, shown through the body preview
+        let mut svg = HeaderMap::new();
+        svg.insert("content-type", HeaderValue::from_static("image/svg+xml"));
+        assert!(image_of(&svg, b"<svg/>", true).is_none());
+    }
+
+    #[test]
+    fn gzip_compressed_image_is_unpacked() {
+        let png = [0x89, b'P', b'N', b'G', 1, 2, 3, 4, 5, 6, 7, 8];
+        let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        enc.write_all(&png).unwrap();
+        let gz = enc.finish().unwrap();
+        let mut h = HeaderMap::new();
+        h.insert("content-type", HeaderValue::from_static("image/png"));
+        h.insert("content-encoding", HeaderValue::from_static("gzip"));
+        use base64::Engine;
+        assert_eq!(image_of(&h, &gz, true).unwrap(), base64::engine::general_purpose::STANDARD.encode(png));
     }
 
     #[test]

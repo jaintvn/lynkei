@@ -445,6 +445,8 @@ pub fn slim(v: &mut Value, bodies: bool, secrets: bool) {
             if !bodies {
                 m.retain(|k, _| !k.ends_with("_body_preview"));
             }
+            // Picture bytes are of no use to an assistant and would fill its context.
+            m.remove("response_image");
             for x in m.values_mut() {
                 slim(x, bodies, secrets);
             }
@@ -712,6 +714,9 @@ mod tests {
         assert_eq!(v["request_headers"][0]["value"], "[redacted]");
         assert_eq!(v["request_headers"][1]["value"], "*/*");
         assert!(v.get("response_body_preview").is_none());
+        let mut img = json!({"response_image":"iVBOR","response_body_preview":"x"});
+        slim(&mut img, true, true);
+        assert!(img.get("response_image").is_none(), "image bytes never go to an assistant");
         let mut w = json!({"response_body_preview":"ok","h":[{"name":"cookie","value":"s"}]});
         slim(&mut w, true, true);
         assert_eq!(w["response_body_preview"], "ok");

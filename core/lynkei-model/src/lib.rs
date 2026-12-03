@@ -91,6 +91,10 @@ pub struct Transaction {
     /// UTF-8 preview of textual bodies (decompressed), capped in size.
     pub request_body_preview: Option<String>,
     pub response_body_preview: Option<String>,
+    /// The response body of an image (PNG, JPEG, GIF, WebP…), decompressed and base64 encoded, so
+    /// the app can show it. Only when the whole body was captured and it is small enough.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_image: Option<String>,
     pub client_addr: String,
     /// Frames of an upgraded WebSocket connection (capped per connection).
     #[serde(default)]
@@ -169,6 +173,7 @@ mod tests {
             response_body_size: 0,
             request_body_preview: None,
             response_body_preview: None,
+            response_image: None,
             client_addr: "127.0.0.1:5000".into(),
             websocket_messages: vec![],
             client_process: None,

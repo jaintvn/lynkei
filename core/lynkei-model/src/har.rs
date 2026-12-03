@@ -79,7 +79,11 @@ fn entry(t: &Transaction) -> Value {
         request["postData"] = post;
     }
     let mut content = json!({ "size": t.response_body_size, "mimeType": resp_type });
-    if let Some(text) = &t.response_body_preview {
+    if let Some(image) = &t.response_image {
+        // HAR convention for binary bodies: base64 text with its encoding named.
+        content["text"] = json!(image);
+        content["encoding"] = json!("base64");
+    } else if let Some(text) = &t.response_body_preview {
         content["text"] = json!(text);
         if (text.len() as u64) < t.response_body_size {
             content["comment"] = json!("truncated by Lynkei");
@@ -213,6 +217,18 @@ fn parse_iso8601(s: &str) -> Option<u64> {
     u64::try_from(secs * 1000 + millis).ok()
 }
 
+fn is_base64(content: Option<&Value>) -> bool {
+    content.and_then(|c| c.get("encoding")).and_then(Value::as_str) == Some("base64")
+}
+
+fn mime_of(content: Option<&Value>) -> String {
+    content
+        .and_then(|c| c.get("mimeType"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_ascii_lowercase()
+}
+
 fn read_headers(v: &Value) -> Vec<Header> {
     v.as_array()
         .map(|a| {
@@ -317,7 +333,12 @@ pub fn import(text: &str, first_id: u64) -> Result<Vec<Transaction>, String> {
             response_body_size: size(content.and_then(|c| c.get("size")))
                 .max(size(resp.and_then(|r| r.get("bodySize")))),
             request_body_preview: text_of(post.and_then(|p| p.get("text"))),
-            response_body_preview: text_of(content.and_then(|c| c.get("text"))),
+            response_body_preview: if is_base64(content) { None } else { text_of(content.and_then(|c| c.get("text"))) },
+            response_image: if is_base64(content) && mime_of(content).starts_with("image/") && !mime_of(content).contains("svg") {
+                text_of(content.and_then(|c| c.get("text")))
+            } else {
+                None
+            },
             client_addr: "imported".to_owned(),
             websocket_messages: vec![],
             client_process: e
@@ -368,6 +389,7 @@ mod tests {
             response_body_size: 14,
             request_body_preview: Some(r#"{"a":"b"}"#.into()),
             response_body_preview: Some(r#"{"error":"x"}"#.into()),
+            response_image: None,
             client_addr: "127.0.0.1:5000".into(),
             websocket_messages: vec![],
             client_process: Some("AcmeShop".into()),

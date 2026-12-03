@@ -64,6 +64,8 @@ pub struct FfiTransaction {
     pub response_body_size: u64,
     pub request_body_preview: Option<String>,
     pub response_body_preview: Option<String>,
+    /// An image response (PNG, JPEG, GIF, WebP…), base64 encoded, for the preview.
+    pub response_image: Option<String>,
     pub client_addr: String,
     pub websocket_messages: Vec<FfiWsMessage>,
     /// The program on this Mac that made the request, when known.
@@ -115,6 +117,7 @@ impl From<Transaction> for FfiTransaction {
             response_body_size: t.response_body_size,
             request_body_preview: t.request_body_preview,
             response_body_preview: t.response_body_preview,
+            response_image: t.response_image,
             client_addr: t.client_addr,
             websocket_messages: t
                 .websocket_messages
@@ -173,6 +176,7 @@ impl From<&FfiTransaction> for Transaction {
             response_body_size: t.response_body_size,
             request_body_preview: t.request_body_preview.clone(),
             response_body_preview: t.response_body_preview.clone(),
+            response_image: t.response_image.clone(),
             client_addr: t.client_addr.clone(),
             websocket_messages: vec![],
             client_process: t.client_process.clone(),
@@ -1563,6 +1567,7 @@ mod tests {
             response_body_size: 11,
             request_body_preview: None,
             response_body_preview: Some(r#"{"ok":true}"#.into()),
+            response_image: None,
             client_addr: "127.0.0.1:1".into(),
             websocket_messages: vec![],
             client_process: None,

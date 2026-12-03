@@ -33,6 +33,9 @@ struct CodeText: NSViewRepresentable {
         tv.isAutomaticSpellingCorrectionEnabled = false
         tv.isGrammarCheckingEnabled = false
         tv.textContainerInset = NSSize(width: 6, height: 8)
+        // Lay out only what is on screen. Without this AppKit typesets the whole text in the
+        // background on the main thread, which freezes the window for seconds on a multi-megabyte body.
+        tv.layoutManager?.allowsNonContiguousLayout = true
         return scroll
     }
 
@@ -41,19 +44,28 @@ struct CodeText: NSViewRepresentable {
         let tv = scroll.documentView as! NSTextView
         tv.isEditable = editable
         tv.isSelectable = true
-        if tv.string != text {
-            context.coordinator.updating = true
+        // Compare with the text last set, not with `tv.string`: bridging a large NSTextView string
+        // to Swift on every SwiftUI update is slow, and identical Swift strings compare instantly.
+        let c = context.coordinator
+        if c.shownText != text {
+            c.updating = true
             tv.string = text
             tv.textColor = NSColor(Theme.fg)
-            context.coordinator.updating = false
+            c.updating = false
+            c.shownText = text
+            c.version += 1
         }
-        context.coordinator.highlight(tv)
+        c.highlight(tv)
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: CodeText
         var updating = false
+        /// The text last put into the view (or typed into it), and a counter that changes with it.
+        var shownText: String?
+        var version = 0
         private var lastKey = ""
+        private var hadHighlights = false
         private var lastCount = -1
 
         init(_ parent: CodeText) { self.parent = parent }
@@ -61,6 +73,8 @@ struct CodeText: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard !updating, let tv = notification.object as? NSTextView else { return }
             parent.text = tv.string
+            shownText = parent.text
+            version += 1
         }
 
         private static let tokens = try! NSRegularExpression(
@@ -69,16 +83,15 @@ struct CodeText: NSViewRepresentable {
 
         /// JSON colours (keys, strings, numbers, literals) for bodies up to a megabyte.
         private func colorize(_ tv: NSTextView, _ lm: NSLayoutManager, _ full: NSRange) {
+            let sig = "\(full.length)|\(version)"
+            guard sig != colouredFor else { return }
+            colouredFor = sig
             let s = tv.string
             let trimmed = s.drop { $0.isWhitespace }
             guard full.length < 1_000_000, trimmed.first == "{" || trimmed.first == "[" else {
                 lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: full)
-                colouredFor = ""
                 return
             }
-            let sig = "\(full.length)|\(s.hashValue)"
-            guard sig != colouredFor else { return }
-            colouredFor = sig
             lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: full)
             let ns = s as NSString
             for m in Self.tokens.matches(in: s, range: full) {
@@ -98,8 +111,10 @@ struct CodeText: NSViewRepresentable {
 
         func highlight(_ tv: NSTextView) {
             guard let lm = tv.layoutManager else { return }
-            let full = NSRange(location: 0, length: (tv.string as NSString).length)
-            lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: full)
+            let full = NSRange(location: 0, length: tv.textStorage?.length ?? 0)
+            if hadHighlights || !parent.query.isEmpty {
+                lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: full)
+            }
             colorize(tv, lm, full)
             let q = parent.query
             var ranges: [NSRange] = []
@@ -118,6 +133,7 @@ struct CodeText: NSViewRepresentable {
                 let strong = i == cur
                 lm.addTemporaryAttribute(.backgroundColor, value: strong ? NSColor.systemOrange.withAlphaComponent(0.75) : NSColor.systemYellow.withAlphaComponent(0.3), forCharacterRange: r)
             }
+            hadHighlights = !ranges.isEmpty
             let key = "\(q)|\(cur)|\(ranges.count)"
             if key != lastKey, !ranges.isEmpty { tv.scrollRangeToVisible(ranges[cur]) }
             lastKey = key

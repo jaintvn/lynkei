@@ -87,14 +87,12 @@ pub fn body_preview(headers: &HeaderMap, body: &[u8], max_bytes: usize) -> Optio
         .unwrap_or("")
         .trim()
         .to_ascii_lowercase();
-    let decoded: Vec<u8> = match encoding.as_str() {
-        "" | "identity" => body.to_vec(),
-        "gzip" | "x-gzip" => inflate(flate2::read::GzDecoder::new(body), max_bytes)?,
-        "deflate" => inflate(flate2::read::ZlibDecoder::new(body), max_bytes)
-            .or_else(|| inflate(flate2::read::DeflateDecoder::new(body), max_bytes))?,
-        _ => {
+    let decoded: Vec<u8> = match decode_encoding(&encoding, body, max_bytes) {
+        Some(d) => d,
+        None if is_known_encoding(&encoding) => return None,
+        None => {
             return Some(format!(
-                "[{encoding}-encoded body, {} bytes — decoding arrives in P1]",
+                "[{encoding}-encoded body, {} bytes — Lynkei cannot decode this encoding]",
                 body.len()
             ));
         }
@@ -109,7 +107,7 @@ pub fn body_preview(headers: &HeaderMap, body: &[u8], max_bytes: usize) -> Optio
     Some(text)
 }
 
-/// The body with any gzip/deflate content-encoding removed. `None` for encodings Lynkei cannot decode.
+/// The body with any gzip, deflate, Brotli or zstd content-encoding removed. `None` for encodings Lynkei cannot decode.
 pub fn decode_body(headers: &HeaderMap, body: &[u8], max_bytes: usize) -> Option<Vec<u8>> {
     let encoding = headers
         .get(header::CONTENT_ENCODING)
@@ -117,11 +115,26 @@ pub fn decode_body(headers: &HeaderMap, body: &[u8], max_bytes: usize) -> Option
         .unwrap_or("")
         .trim()
         .to_ascii_lowercase();
-    match encoding.as_str() {
+    decode_encoding(&encoding, body, max_bytes)
+}
+
+fn is_known_encoding(encoding: &str) -> bool {
+    matches!(encoding, "" | "identity" | "gzip" | "x-gzip" | "deflate" | "br" | "zstd")
+}
+
+/// Decodes one content-encoding (gzip, deflate, Brotli, zstd). `None` when the encoding is unknown
+/// or nothing could be decoded.
+fn decode_encoding(encoding: &str, body: &[u8], max_bytes: usize) -> Option<Vec<u8>> {
+    match encoding {
         "" | "identity" => Some(body.to_vec()),
         "gzip" | "x-gzip" => inflate(flate2::read::GzDecoder::new(body), max_bytes),
         "deflate" => inflate(flate2::read::ZlibDecoder::new(body), max_bytes)
             .or_else(|| inflate(flate2::read::DeflateDecoder::new(body), max_bytes)),
+        "br" => inflate(brotli::Decompressor::new(body, 4096), max_bytes),
+        "zstd" => {
+            let dec = ruzstd::decoding::StreamingDecoder::new(body).ok()?;
+            inflate(dec, max_bytes)
+        }
         _ => None,
     }
 }
@@ -202,6 +215,48 @@ mod tests {
         let mut img = HeaderMap::new();
         img.insert("content-type", HeaderValue::from_static("image/webp"));
         assert_eq!(body_preview(&img, b"RIFF....", 1024), None);
+    }
+
+    fn json_headers(enc: &'static str) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert("content-type", HeaderValue::from_static("application/json"));
+        h.insert("content-encoding", HeaderValue::from_static(enc));
+        h
+    }
+
+    #[test]
+    fn previews_brotli_json() {
+        let json = br#"{"items":[1,2,3],"ok":true}"#;
+        let mut out = Vec::new();
+        {
+            let mut w = brotli::CompressorWriter::new(&mut out, 4096, 5, 22);
+            w.write_all(json).unwrap();
+        }
+        let h = json_headers("br");
+        assert_eq!(
+            body_preview(&h, &out, 1024).as_deref(),
+            Some(std::str::from_utf8(json).unwrap())
+        );
+        assert_eq!(decode_body(&h, &out, 1024).as_deref(), Some(&json[..]));
+    }
+
+    #[test]
+    fn previews_zstd_json() {
+        let json = br#"{"items":[1,2,3],"ok":true}"#;
+        let z = ruzstd::encoding::compress_to_vec(&json[..], ruzstd::encoding::CompressionLevel::Fastest);
+        let h = json_headers("zstd");
+        assert_eq!(
+            body_preview(&h, &z, 1024).as_deref(),
+            Some(std::str::from_utf8(json).unwrap())
+        );
+        assert_eq!(decode_body(&h, &z, 1024).as_deref(), Some(&json[..]));
+    }
+
+    #[test]
+    fn unknown_encoding_gets_a_note() {
+        let h = json_headers("compress");
+        let p = body_preview(&h, b"abc", 1024).unwrap();
+        assert!(p.contains("compress-encoded body"));
     }
 
     #[test]

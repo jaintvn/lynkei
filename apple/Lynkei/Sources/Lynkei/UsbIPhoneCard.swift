@@ -76,6 +76,7 @@ struct UsbIPhoneCard: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
         }
         .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }

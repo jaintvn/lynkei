@@ -7,7 +7,7 @@
 **See, change and replay every API call your iOS and Android app makes.**<br/>
 An open-source, Charles-class HTTP(S) debugging proxy for mobile developers: native Mac app, Rust engine, built-in MCP server for AI agents.
 
-[![Download](https://img.shields.io/badge/Download-v0.4.3-6366f1?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/jaintvn/lynkei/releases)
+[![Download](https://img.shields.io/badge/Download-v0.4.4-6366f1?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/jaintvn/lynkei/releases)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827?style=for-the-badge&logo=apple)
 ![Apple Silicon + Intel](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-supported-111827?style=for-the-badge)
 ![Rust](https://img.shields.io/badge/Rust-engine-b7410e?style=for-the-badge&logo=rust&logoColor=white)
@@ -34,6 +34,7 @@ An open-source, Charles-class HTTP(S) debugging proxy for mobile developers: nat
 |  |  |
 |---|---|
 | 🔌 **One-click device setup** | Pick a booted iOS Simulator, Android emulator or USB phone. Lynkei sets the proxy *and* installs the certificate, then tells you when traffic arrives. |
+| 🌐 **Web apps too** | One click opens Chrome, Brave or Edge in its own profile, already going through Lynkei and trusting it. `localhost` included; your usual browser and the Mac's settings are not touched. |
 | 🔐 **Decrypts HTTPS** | HTTP/1.1, HTTP/2, h2c, WebSockets and TLS interception, with plain-language reasons when an app pins its certificate. |
 | 🧰 **Change traffic, don't just watch it** | Breakpoints, mock responses, rewrite rules, DNS spoofing, throttling and more, all from a right-click. |
 | 🧠 **Understands your API** | GraphQL operations, gRPC calls (no `.proto` needed) and analytics events (GA4, Segment, Amplitude, Mixpanel, AppsFlyer) are decoded for you. |
@@ -86,6 +87,7 @@ Grab the build for your Mac from the [latest release](https://github.com/jaintvn
 - **Live traffic list** with status, method, type badge, host, device, duration bar and size. Filter by status class, method, content type, device or API version, or group calls by endpoint.
 - **Resizable panels.** Drag the sidebar and inspector edges to give long endpoints room; the table adapts its columns as you resize.
 - **Inspector** with *Overview, Request, Response, Timing* and *Logs* tabs, a full-size body viewer (pretty JSON, search, edit, field view) and one-click **Copy cURL**.
+- **Image previews.** PNG, JPEG, GIF, WebP and SVG responses are drawn in the response body, with copy and save.
 - **Search language:** `status:5xx host:api path:/v2/* duration:>800ms size:>1MB body:"out of stock" header:x-app-version=3.4 state:failed app:AcmeShop`. Bare words match URLs, headers and bodies. Prefix `-` to negate.
 - **Searchable history** stored in SQLite with full-text search, so yesterday's session is still there.
 - **Favourites** for the endpoints you watch most.
@@ -153,6 +155,11 @@ A small pill hugging the notch (a floating pill on Macs without one) shows reque
 
 - **A proxy switch on every connected device.** *Send traffic through Lynkei* turns a device's proxy off (it goes straight to the internet, certificate and connection kept) and back on in a second. Handy when something misbehaves and you want to know whether the proxy is the cause.
 - **Honest status.** The Proxy and Traffic rows check the device's real proxy setting, so a proxy cleared by hand, or lost after a restart, is shown instead of a green "connected". Also available as `lynkei devices proxy <id> on|off` and the `set_device_proxy` MCP tool.
+
+### 🌐 Web apps in a browser
+
+- **A browser just for Lynkei.** On the Connect screen, the *Web browser* card opens Chrome, Brave, Edge, Chromium or Vivaldi in a separate window with its own profile. It sends everything through Lynkei, `localhost` dev servers included, and trusts Lynkei's certificate in that profile only (by the hash of its key), so nothing is installed in the keychain and the Mac's proxy stays off. Give it an optional start page (`localhost:3000`) or leave it empty. Also in the toolbar's device menu.
+- **Your own browser is untouched.** Logins in that profile are kept between launches; *Reset profile* clears them. Safari can't be given its own proxy, so use one of the browsers above, or turn on the Mac proxy.
 
 ### 🔒 Certificates, made painless
 

@@ -1517,6 +1517,12 @@ impl LynkeiEngine {
         Ok(self.ca()?.ca_pem().to_owned())
     }
 
+    /// SHA-256 of the CA's public key, base64, for a Chromium browser's
+    /// `--ignore-certificate-errors-spki-list` (trust Lynkei in that browser only).
+    pub fn ca_spki_sha256(&self) -> Result<String, LynkeiError> {
+        Ok(self.ca()?.spki_sha256().to_owned())
+    }
+
     /// Path of the CA certificate file, for `xcrun simctl keychain … add-root-cert`.
     pub fn ca_certificate_path(&self) -> Result<String, LynkeiError> {
         Ok(self.ca()?.ca_path().display().to_string())

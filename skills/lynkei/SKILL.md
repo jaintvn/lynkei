@@ -63,6 +63,8 @@ To check the setup from a terminal: `/Applications/Lynkei.app/Contents/Helpers/l
 
 **Real iPhone or iPad on Wi-Fi** cannot be connected by a tool. The user sets the proxy on the phone (Settings → Wi-Fi → ⓘ → Configure Proxy → Manual, server = the Mac's IP, port 8888) and installs and trusts the certificate (Settings → General → VPN & Device Management, then About → Certificate Trust Settings). `http://<mac-ip>:8888/setup` on the phone shows the steps. On an office network, phone-to-Mac traffic is often blocked; a hotspot or a travel router avoids that.
 
+**A web app in a browser** needs no device setup: in Lynkei, *Connect a device → Web browser → Open Chrome* (or Brave, Edge) opens a separate browser profile that already goes through Lynkei and trusts it, `localhost` included. Tell the user to do that; it is a button, not a tool.
+
 ### Switching the proxy off and on
 
 `set_device_proxy` with `enabled: false` makes the device go straight to the internet again (the certificate stays and the device stays connected). Use it when the user says a device has no internet, or to compare behaviour with and without the proxy. `enabled: true` captures again. `disconnect_device` undoes everything.

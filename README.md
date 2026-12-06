@@ -4,8 +4,8 @@
 
 # Lynkei
 
-**See, change and replay every API call your iOS and Android app makes.**<br/>
-An open-source, Charles-class HTTP(S) debugging proxy for mobile developers: native Mac app, Rust engine, built-in MCP server for AI agents.
+**See, change and replay every API call your app makes: iOS, Android and the web.**<br/>
+An open-source, Charles-class HTTP(S) debugging proxy for mobile and web developers: native Mac app, Rust engine, built-in MCP server for AI agents.
 
 [![Download](https://img.shields.io/badge/Download-v0.4.4-6366f1?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/jaintvn/lynkei/releases)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-111827?style=for-the-badge&logo=apple)
@@ -34,7 +34,7 @@ An open-source, Charles-class HTTP(S) debugging proxy for mobile developers: nat
 |  |  |
 |---|---|
 | 🔌 **One-click device setup** | Pick a booted iOS Simulator, Android emulator or USB phone. Lynkei sets the proxy *and* installs the certificate, then tells you when traffic arrives. |
-| 🌐 **Web apps too** | One click opens Chrome, Brave or Edge in its own profile, already going through Lynkei and trusting it. `localhost` included; your usual browser and the Mac's settings are not touched. |
+| 🌐 **Web apps in one click** | Open Chrome, Brave or Edge in its own window, already going through Lynkei and trusting it. `localhost` dev servers included; your usual browser, the keychain and the Mac's settings are not touched. |
 | 🔐 **Decrypts HTTPS** | HTTP/1.1, HTTP/2, h2c, WebSockets and TLS interception, with plain-language reasons when an app pins its certificate. |
 | 🧰 **Change traffic, don't just watch it** | Breakpoints, mock responses, rewrite rules, DNS spoofing, throttling and more, all from a right-click. |
 | 🧠 **Understands your API** | GraphQL operations, gRPC calls (no `.proto` needed) and analytics events (GA4, Segment, Amplitude, Mixpanel, AppsFlyer) are decoded for you. |
@@ -65,8 +65,8 @@ Grab the build for your Mac from the [latest release](https://github.com/jaintvn
 ## 🚀 Quick start
 
 1. **Open Lynkei** (or let the [skill](skills/lynkei/SKILL.md) install and open it). It starts a proxy on `127.0.0.1:8888` and creates its own certificate authority.
-2. Click **Connect device**. Booted simulators and emulators show up as cards. Press **Connect**.
-3. Use your app. Calls appear live, with headers, bodies, timing and the rules that touched them.
+2. Click **Connect device**. Booted simulators and emulators show up as cards; press **Connect**. Working on a web app? Press **Open** on the *Web browser* card instead.
+3. Use your app or site. Calls appear live, with headers, bodies, timing and the rules that touched them.
 
 <div align="center">
 <img src="docs/screenshots/connect.jpg" alt="Connect a device: iOS Simulator and Android emulator with proxy, certificate and traffic checks" width="860" />
@@ -157,6 +157,12 @@ A small pill hugging the notch (a floating pill on Macs without one) shows reque
 - **Honest status.** The Proxy and Traffic rows check the device's real proxy setting, so a proxy cleared by hand, or lost after a restart, is shown instead of a green "connected". Also available as `lynkei devices proxy <id> on|off` and the `set_device_proxy` MCP tool.
 
 ### 🌐 Web apps in a browser
+
+<div align="center">
+<img src="docs/screenshots/browser.jpg" alt="The Connect screen: the Lynkei certificate card and the Web browser card with a start page field and an Open Brave button" width="860" />
+<br/><sub>The <b>Web browser</b> card sits next to the certificate under <b>This Mac</b>. Press Open and the new window is already going through Lynkei.</sub>
+</div>
+
 
 - **A browser just for Lynkei.** On the Connect screen, the *Web browser* card opens Chrome, Brave, Edge, Chromium or Vivaldi in a separate window with its own profile. It sends everything through Lynkei, `localhost` dev servers included, and trusts Lynkei's certificate in that profile only (by the hash of its key), so nothing is installed in the keychain and the Mac's proxy stays off. Give it an optional start page (`localhost:3000`) or leave it empty. Also in the toolbar's device menu.
 - **Your own browser is untouched.** Logins in that profile are kept between launches; *Reset profile* clears them. Safari can't be given its own proxy, so use one of the browsers above, or turn on the Mac proxy.

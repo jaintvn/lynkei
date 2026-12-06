@@ -58,7 +58,7 @@ NSAttributedString(string: "Lynkei", attributes: [.font: NSFont.systemFont(ofSiz
 
 let cx = CGFloat(W) / 2
 text("Open-source network inspector for Mac", size: 46, weight: .semibold, color: .white, centerX: cx, baselineY: 250)
-text("Inspect, edit and replay HTTPS traffic from iOS and Android", size: 34, weight: .regular, color: NSColor(white: 1, alpha: 0.68), centerX: cx, baselineY: 190)
+text("Inspect, edit and replay HTTPS traffic from iOS, Android and the web", size: 34, weight: .regular, color: NSColor(white: 1, alpha: 0.68), centerX: cx, baselineY: 190)
 
 // feature line
 text("Rules  ·  Breakpoints  ·  Mocks  ·  GraphQL & gRPC  ·  MCP for AI agents", size: 26, weight: .medium,

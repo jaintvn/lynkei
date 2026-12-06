@@ -124,6 +124,9 @@ struct TrafficScreen: View {
             }
             Divider()
             Button("Connect device…") { sheets.showConnect = true }
+            ForEach(BrowserLauncher.cachedInstalled) { b in
+                Button("Open \(b.name) through Lynkei") { Task { try? await store.openBrowser(b, url: nil) } }
+            }
             if !simulators.isEmpty { Divider() }
             ForEach(simulators) { sim in
                 Button("Trust Lynkei CA in \(sim.name) (\(sim.runtime))") { installCA(sim) }

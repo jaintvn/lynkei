@@ -16,17 +16,21 @@ struct ConnectView: View {
             Divider().overlay(Theme.line)
             ScrollView {
                 if let devices {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)], spacing: 16) {
-                        MacCertificateCard()
-                        ForEach(devices.devices, id: \.id) { d in
-                            DeviceCard(device: d, store: devices, trafficSeen: trafficSeen(after: devices.results[d.id]?.connectedAtMs))
+                    VStack(alignment: .leading, spacing: 26) {
+                        ForEach(sections(devices)) { section in
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(section.title.uppercased())
+                                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
+                                Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 16) {
+                                    ForEach(Array(section.cards.chunked(into: 2).enumerated()), id: \.offset) { _, row in
+                                        GridRow {
+                                            ForEach(Array(row.enumerated()), id: \.offset) { _, card in card }
+                                            if row.count < 2 { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        ForEach(NetworkClient.detect(from: traffic.transactions)) { client in
-                            NetworkClientCard(client: client)
-                        }
-                        if !usbPhones.isEmpty { UsbIPhoneCard(phones: usbPhones, setupURL: devices.iphoneSetupURL) }
-                        WifiCard(url: devices.iphoneSetupURL, altURL: devices.wifiURL, trafficSeen: false)
-                        AndroidWifiCard(url: devices.androidWifiURL)
                     }
                     .padding(24)
                     if devices.devices.isEmpty {
@@ -182,6 +186,7 @@ struct DeviceCard: View {
             .disabled(busy)
         }
         .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(connected ? Theme.accent.opacity(0.55) : Theme.line))
     }
@@ -244,6 +249,7 @@ struct NetworkClientCard: View {
                 .foregroundStyle(Theme.muted)
         }
         .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.accent.opacity(0.55)))
     }
@@ -297,6 +303,7 @@ struct WifiCard: View {
             }
         }
         .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }
@@ -355,4 +362,34 @@ func qrImage(for text: String) -> NSImage? {
     let image = NSImage(size: rep.size)
     image.addRepresentation(rep)
     return image
+}
+
+struct ConnectSection: Identifiable {
+    let title: String
+    let cards: [AnyView]
+    var id: String { title }
+}
+
+extension ConnectView {
+    /// The cards, grouped by where the traffic comes from. Each group lays out two to a row at one height.
+    @MainActor func sections(_ devices: DeviceStore) -> [ConnectSection] {
+        var mac: [AnyView] = [AnyView(MacCertificateCard()), AnyView(BrowserCard())]
+        for client in NetworkClient.detect(from: traffic.transactions) { mac.append(AnyView(NetworkClientCard(client: client))) }
+        var phones: [AnyView] = []
+        if !usbPhones.isEmpty { phones.append(AnyView(UsbIPhoneCard(phones: usbPhones, setupURL: devices.iphoneSetupURL))) }
+        phones.append(AnyView(WifiCard(url: devices.iphoneSetupURL, altURL: devices.wifiURL, trafficSeen: false)))
+        phones.append(AnyView(AndroidWifiCard(url: devices.androidWifiURL)))
+        var out = [ConnectSection(title: "This Mac", cards: mac), ConnectSection(title: "Phones and tablets", cards: phones)]
+        let sims = devices.devices.map { d in
+            AnyView(DeviceCard(device: d, store: devices, trafficSeen: trafficSeen(after: devices.results[d.id]?.connectedAtMs)))
+        }
+        if !sims.isEmpty { out.append(ConnectSection(title: "Simulators and emulators", cards: sims)) }
+        return out
+    }
+}
+
+private extension Array {
+    func chunked(into n: Int) -> [[Element]] {
+        stride(from: 0, to: count, by: n).map { Array(self[$0..<Swift.min($0 + n, count)]) }
+    }
 }

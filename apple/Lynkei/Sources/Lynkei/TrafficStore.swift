@@ -295,6 +295,22 @@ final class TrafficStore {
         }
     }
 
+    /// Opens a browser in its own profile that goes through Lynkei (see `BrowserLauncher`).
+    /// Starts recording first if it is stopped.
+    func openBrowser(_ b: LynkeiBrowser, url: String?) async throws {
+        if !isRunning { start() }
+        guard let engine, let port else { throw BrowserError.notRunning(errorMessage ?? status) }
+        let spki = try engine.caSpkiSha256()
+        try await BrowserLauncher.open(b, url: url, port: port, spki: spki)
+    }
+
+    enum BrowserError: LocalizedError {
+        case notRunning(String)
+        var errorDescription: String? {
+            switch self { case .notRunning(let why): return "Lynkei is not recording (\(why)), so there is nothing for the browser to go through." }
+        }
+    }
+
     /// Called when the app quits: undo every device connection and the system proxy.
     func shutdown() {
         AgentAccess.shared.stop()

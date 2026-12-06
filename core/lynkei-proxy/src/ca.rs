@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use lru::LruCache;
 use rcgen::{
     BasicConstraints, CertificateParams, DistinguishedName, DnType, ExtendedKeyUsagePurpose, IsCa,
-    Issuer, KeyPair, KeyUsagePurpose, SerialNumber,
+    Issuer, KeyPair, KeyUsagePurpose, PublicKeyData, SerialNumber,
 };
 use rustls::crypto::CryptoProvider;
 use rustls::pki_types::pem::PemObject;
@@ -28,6 +28,7 @@ pub struct CertAuthority {
     ca_pem: String,
     ca_der: CertificateDer<'static>,
     ca_path: PathBuf,
+    spki_sha256: String,
     provider: Arc<CryptoProvider>,
     cache: Mutex<LruCache<String, Arc<CertifiedKey>>>,
 }
@@ -87,12 +88,18 @@ impl CertAuthority {
         };
 
         let ca_der = CertificateDer::from_pem_slice(ca_pem.as_bytes()).context("parsing CA PEM")?;
+        let spki_sha256 = {
+            use base64::Engine;
+            let digest = ring::digest::digest(&ring::digest::SHA256, &key.subject_public_key_info());
+            base64::engine::general_purpose::STANDARD.encode(digest.as_ref())
+        };
         let issuer = Issuer::from_ca_cert_pem(&ca_pem, key).context("loading CA as issuer")?;
         Ok(Self {
             issuer,
             ca_pem,
             ca_der,
             ca_path: cert_path,
+            spki_sha256,
             provider,
             cache: Mutex::new(LruCache::new(NonZeroUsize::new(LEAF_CACHE_SIZE).unwrap())),
         })
@@ -104,6 +111,13 @@ impl CertAuthority {
 
     pub fn ca_der(&self) -> &CertificateDer<'static> {
         &self.ca_der
+    }
+
+    /// SHA-256 of the CA's public key (SubjectPublicKeyInfo), base64: the form Chromium browsers
+    /// take in `--ignore-certificate-errors-spki-list`, so a browser can trust Lynkei without the
+    /// certificate being installed anywhere.
+    pub fn spki_sha256(&self) -> &str {
+        &self.spki_sha256
     }
 
     pub fn ca_path(&self) -> &Path {
@@ -211,6 +225,8 @@ mod tests {
         let b = CertAuthority::load_or_create(&dir, provider).unwrap();
         assert_eq!(a.ca_pem(), b.ca_pem());
         assert_eq!(a.ca_der(), b.ca_der());
+        assert_eq!(a.spki_sha256(), b.spki_sha256());
+        assert_eq!(a.spki_sha256().len(), 44, "base64 of 32 bytes");
         let leaf = a.leaf_for("API.AcmeShop.com.").unwrap();
         assert_eq!(leaf.cert.len(), 2, "leaf + CA chain");
         assert!(

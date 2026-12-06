@@ -57,7 +57,7 @@ struct AndroidWifiCard: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Scan with the phone's camera").font(.system(size: 12.5, weight: .semibold))
                     Text("Opens a page with the certificate and the exact Wi-Fi proxy settings to enter.")
-                        .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        .font(.system(size: 12)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                     Text(url).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.faint).textSelection(.enabled)
                 }
             }
@@ -77,6 +77,7 @@ struct AndroidWifiCard: View {
             }
         }
         .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }

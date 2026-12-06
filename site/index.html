@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lynkei · Every network call your mobile app makes</title>
-<meta name="description" content="Lynkei is a free, open-source Mac proxy for iOS and Android developers. Capture, decrypt, mock and compare HTTPS traffic from simulators, emulators and phones, by hand or through your AI agent.">
+<title>Lynkei · Every network call your app makes</title>
+<meta name="description" content="Lynkei is a free, open-source Mac proxy for mobile and web developers. Capture, decrypt, mock and compare HTTPS traffic from iOS and Android devices and from a browser it opens for you, by hand or through your AI agent.">
 <meta name="theme-color" content="#0e1018">
 <link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="canonical" href="https://jaintvn.github.io/lynkei/">
-<meta property="og:title" content="Lynkei · Every network call your mobile app makes">
-<meta property="og:description" content="Lynkei is a free, open-source Mac proxy for iOS and Android developers. Capture, decrypt, mock and compare HTTPS traffic from simulators, emulators and phones, by hand or through your AI agent.">
+<meta property="og:title" content="Lynkei · Every network call your app makes">
+<meta property="og:description" content="Lynkei is a free, open-source Mac proxy for mobile and web developers. Capture, decrypt, mock and compare HTTPS traffic from iOS and Android devices and from a browser it opens for you, by hand or through your AI agent.">
 <meta property="og:image" content="https://jaintvn.github.io/lynkei/assets/social-card.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -37,8 +37,8 @@
 <main id="main">
 <section class="hero" id="download">
   <div class="wrap">
-    <h1>Every network call your mobile app makes.</h1>
-    <p class="lede">Lynkei is a native Mac proxy for iOS and Android. Capture, decrypt, mock and compare HTTPS traffic from simulators, emulators and USB phones, by hand or through your AI agent.</p>
+    <h1>Every network call your app makes.</h1>
+    <p class="lede">Lynkei is a native Mac proxy for mobile and web. Capture, decrypt, mock and compare HTTPS traffic from iOS and Android devices and from a browser Lynkei opens for you, by hand or through your AI agent.</p>
     <ul class="facts">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Free and open source, Apache-2.0</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>macOS 14 or later, Apple silicon and Intel</li>
@@ -68,6 +68,17 @@
   </div>
 </section>
 
+<section class="band">
+  <div class="wrap split">
+    <div class="copy">
+      <h2>Web apps, with no setup.</h2>
+      <p class="big">One click opens Chrome, Brave or Edge in its own window and profile, already going through Lynkei and trusting it. Your localhost dev server shows up too. Your usual browser, the Mac's proxy and the keychain are not touched, so there is nothing to undo.</p>
+      <a class="more" href="docs/web-browser.html">Open a browser through Lynkei</a>
+    </div>
+    <div class="media"><figure class="shot"><img src="assets/shots/browser.webp" alt="The Connect screen's This Mac section: the Lynkei certificate card and the Web browser card with an Open Brave button" width="1290" height="379" loading="lazy"></figure></div>
+  </div>
+</section>
+
 <section class="band band-alt">
   <div class="wrap split">
     <div class="copy">
@@ -82,10 +93,10 @@
 <section class="section" id="features">
   <div class="wrap">
     <div class="section-head">
-      <h2>Built for apps on devices.</h2>
+      <h2>Built for apps, on devices and in the browser.</h2>
       <p>Every feature has a tutorial with screenshots from the app.</p>
     </div>
-    <div class="features"><a class="feature" href="docs/connect.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Connect a device</h3><p>Simulators, emulators and USB Android phones get the proxy and the certificate in one click. Real iPhones get a setup page.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/device-proxy.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg>Per-device proxy switch</h3><p>Pause capture on one device without touching the rest. No phone left pointing at a closed proxy.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/device-logs.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Device logs</h3><p>What the app logged around a call, from the simulator or logcat, filtered to the app.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/compare.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12M18 9v12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9c0 5-12 2-12 6"/></svg>Compare two builds</h3><p>Calls that now fail, fields lost or retyped, endpoints added or dropped, slower or bigger responses.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/scenarios.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg>Scenarios</h3><p>Record a flow once and replay it with no server, for demos and UI tests.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/rules.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Rules and breakpoints</h3><p>Mock, rewrite, redirect, block, slow down, or hold a call and edit it before it goes on.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/mcp.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg>AI agents</h3><p>A built-in MCP server and a skill that takes an agent from install to the failing call.</p><span class="go">Read the tutorial</span></a></div>
+    <div class="features"><a class="feature" href="docs/web-browser.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Web browser</h3><p>Chrome, Brave or Edge in its own window, going through Lynkei with the certificate trusted. Localhost included.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/connect.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Connect a device</h3><p>Simulators, emulators and USB Android phones get the proxy and the certificate in one click. Real iPhones get a setup page.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/device-proxy.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg>Per-device proxy switch</h3><p>Pause capture on one device without touching the rest. No phone left pointing at a closed proxy.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/device-logs.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Device logs</h3><p>What the app logged around a call, from the simulator or logcat, filtered to the app.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/compare.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12M18 9v12M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9c0 5-12 2-12 6"/></svg>Compare two builds</h3><p>Calls that now fail, fields lost or retyped, endpoints added or dropped, slower or bigger responses.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/scenarios.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg>Scenarios</h3><p>Record a flow once and replay it with no server, for demos and UI tests.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/rules.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Rules and breakpoints</h3><p>Mock, rewrite, redirect, block, slow down, or hold a call and edit it before it goes on.</p><span class="go">Read the tutorial</span></a><a class="feature" href="docs/mcp.html"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg>AI agents</h3><p>A built-in MCP server and a skill that takes an agent from install to the failing call.</p><span class="go">Read the tutorial</span></a></div>
   </div>
 </section>
 
@@ -152,6 +163,7 @@ Acme Shop 1.0 → Acme Shop 2.0
     <ul class="limits">
       <li><strong>Apps that ignore the proxy.</strong>Some Flutter, React Native and custom networking stacks skip the system proxy.</li>
       <li><strong>Pinned certificates.</strong>Lynkei flags pinning and lets the app keep working, but no proxy can decrypt a pinned app.</li>
+      <li><strong>Safari and Firefox.</strong>The browser Lynkei opens works with Chrome, Brave, Edge, Chromium and Vivaldi.</li>
       <li><strong>Real iPhones over a cable.</strong>iPhones join over Wi-Fi, set up by hand, and are named from the user agent only.</li>
     </ul>
     <a class="more" href="docs/limits.html">All known limits</a>

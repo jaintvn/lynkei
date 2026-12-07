@@ -841,7 +841,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-bench"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "bytes",
@@ -860,7 +860,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-cli"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "lynkei-control",
@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-control"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "libc",
@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-devices"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "lynkei-model",
@@ -903,7 +903,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-ffi"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "lynkei-control",
@@ -921,7 +921,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-mcp"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "lynkei-control",
@@ -932,7 +932,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-model"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "schemars",
  "serde",
@@ -942,7 +942,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-netstack"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "etherparse",
@@ -955,7 +955,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-proxy"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "base64",
@@ -992,7 +992,7 @@ dependencies = [
 
 [[package]]
 name = "lynkei-store"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "lynkei-model",
@@ -1004,7 +1004,7 @@ dependencies = [
 
 [[package]]
 name = "lynkeid"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "lynkei-control",

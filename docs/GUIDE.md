@@ -181,6 +181,7 @@ Like Charles' "Install Charles Root Certificate": press **Install** in the *This
 ## Logs, scenarios, GraphQL, gRPC, analytics, sharing
 
 - **Logs:** with a simulator or Android device running, the inspector gets a *Logs* tab: what the app logged within 2 seconds of the call, with offsets from the request. Streams `simctl spawn … log stream` and `adb logcat`; turn it off in the `…` menu (*Capture device logs*).
+- **Memory limit:** in the `…` menu, *Memory limit* (256 MB, 512 MB by default, 1 GB or no limit) caps the request and response bodies kept in memory. Past it, the oldest calls keep their row and headers while their bodies move out of memory; open one and its body is read back from the history on disk. The open call and favourites are never trimmed.
 - **Scenarios:** *Rules → Scenarios → Record*, use the app, *Stop & save*. *Replay* answers those calls from the recording with no server (as Mock rules named `scn-<name>-N`). The same files are used by the MCP server.
 - **GraphQL:** every operation is its own endpoint (`POST /graphql · GetProducts`), batches are split, and a *GraphQL* tab shows query and variables.
 - **gRPC:** calls show as `Service/Method`; messages are decoded without a `.proto` file, as JSON keyed by field number.

@@ -183,6 +183,7 @@ private struct Checkerboard: View {
 struct BodyView: View {
     let tx: FfiTransaction
     let isRequest: Bool
+    @Environment(TrafficStore.self) private var traffic: TrafficStore?
     @State private var showSheet = false
     @State private var showSource = false
 
@@ -222,6 +223,16 @@ struct BodyView: View {
                     }
                 }
                 .buttonStyle(PillButtonStyle())
+            } else if captured.size > 0, let traffic, traffic.isTrimmed(tx.id) {
+                // Past the memory limit this call's body was dropped from memory; it is read back from disk.
+                let missing = traffic.missingOnDisk.contains(tx.id)
+                Label(missing ? "\(formatBytes(captured.size)) body was removed to save memory and isn't in the history on disk"
+                              : "Loading \(formatBytes(captured.size)) body from disk…",
+                      systemImage: missing ? "externaldrive.badge.xmark" : "externaldrive")
+                    .foregroundStyle(Theme.faint)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
             } else {
                 Text(captured.size == 0 ? "Empty" : "\(formatBytes(captured.size)) binary or not captured")
                     .foregroundStyle(Theme.faint)

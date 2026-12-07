@@ -973,6 +973,14 @@ impl LynkeiEngine {
             .map(|e| e.to_string())
     }
 
+    /// A call read back from the stored history, bodies included. The app drops old bodies from
+    /// memory past its limit and fetches them again here when one is opened. `None` when the call
+    /// is not in the history (for example the disk could not keep up and it was never saved).
+    pub fn stored_transaction(&self, id: u64) -> Option<FfiTransaction> {
+        let store = self.store.lock().unwrap().clone()?;
+        store.latest_by_id(id).ok().flatten().map(Into::into)
+    }
+
     pub fn stored_count(&self) -> u64 {
         self.store
             .lock()

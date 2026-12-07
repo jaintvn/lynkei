@@ -215,6 +215,7 @@ struct TrafficScreen: View {
             Button("Open session…") { SessionIO.open(store: store) }
             Divider()
             Toggle("Capture device logs", isOn: Binding(get: { LogStore.shared.enabled }, set: { LogStore.shared.enabled = $0 }))
+            memoryLimitMenu
             Divider()
             Button("Export HAR…") { exportHAR() }
             Button("Import HAR…") { importHAR() }
@@ -485,6 +486,16 @@ struct TrafficScreen: View {
         .frame(height: 30)
         .background(Theme.bg)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+    }
+
+    /// Past the limit, the oldest calls keep their row and headers; their bodies are read back
+    /// from disk when opened. The open call and favourites are kept.
+    private var memoryLimitMenu: some View {
+        Picker("Memory limit", selection: Binding(get: { store.memoryLimitMB }, set: { store.memoryLimitMB = $0 })) {
+            ForEach(TrafficStore.memoryLimitChoices, id: \.self) { mb in
+                Text(mb == 0 ? "No limit" : mb >= 1024 ? "\(mb / 1024) GB" : "\(mb) MB").tag(mb)
+            }
+        }
     }
 
     private func footer(shown: Int) -> some View {

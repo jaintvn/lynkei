@@ -11,7 +11,7 @@ final class TrafficStore {
     private(set) var caPath: String = ""
     var status: String = "Stopped"
     var errorMessage: String?
-    var selection: FfiTransaction.ID?
+    var selection: FfiTransaction.ID? { didSet { if let selection, selection != oldValue { restoreBody(selection) } } }
     /// Requests/responses held at a breakpoint, waiting for a decision.
     private(set) var paused: [FfiPaused] = []
     private(set) var rules: [FfiRule] = []
@@ -336,6 +336,7 @@ final class TrafficStore {
         guard let engine else { throw NSError(domain: "Lynkei", code: 1, userInfo: [NSLocalizedDescriptionKey: "Start Lynkei first"]) }
         let added = try engine.importHar(har: text)
         for tx in added { append(tx) }
+        trimBodies()
         return added.count
     }
 
@@ -362,12 +363,88 @@ final class TrafficStore {
         transactions.removeAll()
         indexById.removeAll()
         selection = nil
+        bodyBytes = 0
+        evicted.removeAll()
+        restoring.removeAll()
+        trimmedCount = 0
+    }
+
+    // MARK: Memory limit
+
+    /// The most body text and images (in MB) kept in memory; 0 means no limit. Past it, the oldest
+    /// calls lose their bodies in memory only: they stay in the list, and the full call is read
+    /// back from the history on disk when it is opened.
+    static let memoryLimitChoices: [Int] = [256, 512, 1024, 0]
+    var memoryLimitMB: Int = UserDefaults.standard.object(forKey: "memoryLimitMB") as? Int ?? 512 {
+        didSet { UserDefaults.standard.set(memoryLimitMB, forKey: "memoryLimitMB"); trimBodies() }
+    }
+    /// Bytes of body text and images held now.
+    private(set) var bodyBytes = 0
+    /// Calls whose bodies were dropped from memory (still on disk).
+    @ObservationIgnored private(set) var evicted: Set<UInt64> = []
+    /// Bodies being read back from disk, and ones that turned out not to be there.
+    private(set) var restoring: Set<UInt64> = []
+    private(set) var missingOnDisk: Set<UInt64> = []
+    /// How many bodies have been moved out of memory this session (for the footer).
+    private(set) var trimmedCount = 0
+
+    func isTrimmed(_ id: UInt64) -> Bool { evicted.contains(id) }
+
+    private static func bodyCost(_ t: FfiTransaction) -> Int {
+        (t.requestBodyPreview?.utf8.count ?? 0) + (t.responseBodyPreview?.utf8.count ?? 0) + (t.responseImage?.utf8.count ?? 0)
+            + t.websocketMessages.reduce(0) { $0 + ($1.preview?.utf8.count ?? 0) }
+    }
+
+    /// Drops bodies from the oldest calls until memory is back under 90% of the limit. The open
+    /// call and favourites are kept.
+    private func trimBodies() {
+        guard memoryLimitMB > 0 else { return }
+        let limit = memoryLimitMB * 1_048_576
+        guard bodyBytes > limit else { return }
+        let target = limit / 10 * 9
+        var changed = false
+        for i in transactions.indices where bodyBytes > target {
+            let t = transactions[i]
+            if evicted.contains(t.id) || t.id == selection || isFavourite(t) { continue }
+            let cost = Self.bodyCost(t)
+            guard cost > 0 else { continue }
+            var slim = t
+            slim.requestBodyPreview = nil
+            slim.responseBodyPreview = nil
+            slim.responseImage = nil
+            slim.websocketMessages = t.websocketMessages.map { var m = $0; m.preview = nil; return m }
+            transactions[i] = slim
+            bodyBytes -= cost
+            evicted.insert(t.id)
+            trimmedCount += 1
+            changed = true
+        }
+        if changed { revision &+= 1 }
+    }
+
+    /// Reads a trimmed call back from the history on disk, so the inspector shows its bodies.
+    private func restoreBody(_ id: UInt64) {
+        guard evicted.contains(id), !restoring.contains(id), let engine else { return }
+        restoring.insert(id)
+        Task { @MainActor [weak self] in
+            let full = await Task.detached { engine.storedTransaction(id: id) }.value
+            guard let self else { return }
+            self.restoring.remove(id)
+            guard let full, full.id == id, let i = self.indexById[id], i < self.transactions.count, self.transactions[i].id == id else {
+                self.missingOnDisk.insert(id)
+                return
+            }
+            self.evicted.remove(id)
+            self.bodyBytes += Self.bodyCost(full)
+            self.transactions[i] = full
+            self.revision &+= 1
+        }
     }
 
     /// Position of each transaction id in `transactions`, so a later event (same id) replaces the row.
     private var indexById: [UInt64: Int] = [:]
 
-    func appendImported(_ tx: FfiTransaction) { flushPending(); append(tx) }
+    func appendImported(_ tx: FfiTransaction) { flushPending(); append(tx); trimBodies() }
 
     /// Events from the engine arrive several per request (started, answered, finished). Applying
     /// each one re-draws the whole window, so they are gathered and applied a few times a second.
@@ -390,19 +467,27 @@ final class TrafficStore {
         let batch = pending
         pending.removeAll(keepingCapacity: true)
         for tx in batch { append(tx) }
+        trimBodies()
     }
 
     private func append(_ tx: FfiTransaction) {
         revision &+= 1
         if let i = indexById[tx.id], i < transactions.count, transactions[i].id == tx.id {
+            bodyBytes += Self.bodyCost(tx) - Self.bodyCost(transactions[i])
+            evicted.remove(tx.id)
             transactions[i] = tx
             return
         }
         indexById[tx.id] = transactions.count
+        bodyBytes += Self.bodyCost(tx)
         transactions.append(tx)
         // Test hook: LYNKEI_SELECT=<text in a URL> selects the first matching call.
         if selection == nil, let want = ProcessInfo.processInfo.environment["LYNKEI_SELECT"], tx.url.contains(want) { selection = tx.id }
         if transactions.count > 50_000 {
+            for t in transactions.prefix(transactions.count - 50_000) {
+                bodyBytes -= Self.bodyCost(t)
+                evicted.remove(t.id)
+            }
             transactions.removeFirst(transactions.count - 50_000)
             indexById = Dictionary(uniqueKeysWithValues: transactions.enumerated().map { ($1.id, $0) })
         }

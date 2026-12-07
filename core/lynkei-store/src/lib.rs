@@ -75,6 +75,7 @@ impl Store {
                  UNIQUE (session, id)
              );
              CREATE INDEX IF NOT EXISTS tx_host ON tx (host);
+             CREATE INDEX IF NOT EXISTS tx_id ON tx (id);
              CREATE VIRTUAL TABLE IF NOT EXISTS tx_fts USING fts5 (doc, tokenize = 'trigram');",
         )?;
         let version: Option<String> = conn
@@ -214,6 +215,23 @@ impl Store {
                 session,
                 tx: serde_json::from_str(&json)?,
             }),
+            None => None,
+        })
+    }
+
+    /// The newest stored transaction with this id. Ids restart each engine run, so the newest is
+    /// the one from the current run (HAR imports use ids no live run reaches).
+    pub fn latest_by_id(&self, id: u64) -> Result<Option<Transaction>> {
+        let conn = self.conn.lock().unwrap();
+        let json: Option<String> = conn
+            .query_row(
+                "SELECT json FROM tx WHERE id = ?1 ORDER BY key DESC LIMIT 1",
+                [id as i64],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(match json {
+            Some(j) => Some(serde_json::from_str(&j)?),
             None => None,
         })
     }
@@ -670,5 +688,16 @@ mod tests {
             t1 < Duration::from_secs(2) && t2 < Duration::from_millis(500),
             "status {t1:?}, text {t2:?}"
         );
+    }
+
+    #[test]
+    fn latest_by_id_reads_back_the_current_runs_body() {
+        let s = Store::open_in_memory(StoreConfig::default()).unwrap();
+        s.upsert("run1", &[tx(7, "GET", "/old", 200, 5, "{\"run\":1}")]).unwrap();
+        s.upsert("run2", &[tx(7, "GET", "/new", 200, 5, "{\"run\":2}")]).unwrap();
+        let got = s.latest_by_id(7).unwrap().expect("stored");
+        assert_eq!(got.path, "/new", "ids restart per run; the newest run wins");
+        assert_eq!(got.response_body_preview.as_deref(), Some("{\"run\":2}"));
+        assert!(s.latest_by_id(8).unwrap().is_none());
     }
 }

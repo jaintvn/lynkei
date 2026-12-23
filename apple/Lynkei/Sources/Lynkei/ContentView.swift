@@ -92,7 +92,7 @@ struct AppHeader<Trailing: View>: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 52)
-        .background(Theme.panel)
+        .background(Theme.header)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 }
@@ -108,7 +108,7 @@ struct StatusPill: View {
             .foregroundStyle(color)
             .padding(.horizontal, large ? 8 : 7)
             .padding(.vertical, large ? 3 : 2)
-            .background(RoundedRectangle(cornerRadius: large ? 6 : 5).fill(color.opacity(large ? 0.16 : 0.14)))
+            .background(RoundedRectangle(cornerRadius: large ? 6 : 5).fill(color.tint))
     }
     private var label: String {
         switch tx.state {
@@ -124,7 +124,7 @@ struct StatusPill: View {
 func statusColor(_ tx: FfiTransaction) -> Color {
     if tx.state == .failed { return Theme.failed }
     if tx.state == .tunneled { return Theme.s3xx }
-    if tx.state == .inProgress { return Theme.accent }
+    if tx.state == .inProgress { return Theme.link }
     switch tx.status ?? 0 {
     case 200..<300: return Theme.s2xx
     case 300..<400: return Theme.s3xx
@@ -152,7 +152,7 @@ struct PillButtonStyle: ButtonStyle {
             .font(.system(size: 12, weight: .medium))
             .padding(.horizontal, 11)
             .frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised.opacity(configuration.isPressed ? 0.6 : 1)))
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised.opacity(configuration.isPressed ? 0.6 : 1)).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
     }
 }
@@ -169,7 +169,7 @@ struct EmptyStateView: View {
                     .font(Theme.mono)
                     .textSelection(.enabled)
                     .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+                    .well(8)
             }
             Text("iOS Simulator: use Connect device, or set this Mac's HTTP/HTTPS proxy to 127.0.0.1:\(port.map(String.init) ?? "8888").")
                 .foregroundStyle(Theme.muted)

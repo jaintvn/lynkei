@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flutter apps · Lynkei</title>
+<meta name="description" content="Why a Flutter app can show nothing in Lynkei, and the few lines for debug builds that send it through Lynkei.">
+<meta name="theme-color" content="#0e1018">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://jaintvn.github.io/lynkei/docs/flutter.html">
+<meta property="og:title" content="Flutter apps · Lynkei">
+<meta property="og:description" content="Why a Flutter app can show nothing in Lynkei, and the few lines for debug builds that send it through Lynkei.">
+<meta property="og:image" content="https://jaintvn.github.io/lynkei/assets/social-card.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header docs-header">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="28" height="28">Lynkei <span class="brand-sub">/ docs</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../index.html#features">Features</a>
+      <a href="../docs/index.html" aria-current="page">Tutorials</a>
+      <a href="../docs/mcp.html">AI agents</a>
+      <a href="../docs/troubleshooting.html">Help</a>
+    </nav>
+    <div class="header-actions">
+      <a class="gh" href="https://github.com/jaintvn/lynkei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span>GitHub</span></a>
+      <a class="btn btn-primary" href="../index.html#download">Download</a>
+    </div>
+  </div>
+</header>
+
+<div class="docs">
+<nav class="sidebar" aria-label="Tutorials"><details open><summary>All tutorials</summary><div class="groups">
+<h2>Get started</h2><ul>
+<li><a href="install.html">Install and first launch</a></li>
+<li><a href="connect.html">Connect a device</a></li>
+<li><a href="web-browser.html">Web browser</a></li>
+<li><a href="flutter.html" aria-current="page">Flutter apps</a></li>
+<li><a href="iphone-wifi.html">Real iPhone on Wi-Fi</a></li>
+</ul>
+<h2>Features</h2><ul>
+<li><a href="device-proxy.html">Per-device proxy switch</a></li>
+<li><a href="device-logs.html">Device logs</a></li>
+<li><a href="compare.html">Compare two builds</a></li>
+<li><a href="scenarios.html">Scenarios</a></li>
+<li><a href="rules.html">Rules and breakpoints</a></li>
+</ul>
+<h2>AI agents</h2><ul>
+<li><a href="agent-skill.html">The Lynkei skill</a></li>
+<li><a href="mcp.html">MCP server</a></li>
+<li><a href="cli.html">Command line</a></li>
+</ul>
+<h2>Help</h2><ul>
+<li><a href="troubleshooting.html">Troubleshooting</a></li>
+<li><a href="limits.html">Known limits</a></li>
+</ul>
+</div></details></nav>
+<main class="article" id="main">
+<p class="crumbs"><a href="index.html">Tutorials</a> / Get started</p>
+<h1>Flutter apps</h1>
+<p class="lede">A Flutter app can run fine and show nothing in Lynkei. A few lines in debug builds send its calls through Lynkei.</p>
+<div class="meta"><span>2 minutes</span></div>
+
+<h2 id="why">Why the list stays empty</h2>
+<p>Lynkei sees what the phone or simulator sends to the system proxy. Dart's <code>HttpClient</code> doesn't read that setting, so a Flutter app goes straight to the internet and Lynkei sees nothing, even with the Mac's proxy on and other apps showing up. The app isn't broken, it just never asks for the proxy.</p>
+
+<h2 id="snippet">Send the app through Lynkei</h2>
+<p>Add this to <code>lib/main.dart</code>. It does nothing unless you start the app with the address of Lynkei, and it only runs in debug builds, so it can't ship by accident.</p>
+<pre><code>import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+class LynkeiOverrides extends HttpOverrides {
+  LynkeiOverrides(this.proxy);
+  final String proxy; // "127.0.0.1:8888"
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    final client = super.createHttpClient(context);
+    client.findProxy = (uri) =&gt; 'PROXY $proxy';
+    return client;
+  }
+}
+
+const lynkeiProxy = String.fromEnvironment('LYNKEI_PROXY');
+
+void main() {
+  if (kDebugMode &amp;&amp; lynkeiProxy.isNotEmpty) {
+    HttpOverrides.global = LynkeiOverrides(lynkeiProxy);
+  }
+  runApp(const MyApp());
+}</code></pre>
+<p>Then run the app with Lynkei's address:</p>
+<pre><code>flutter run --dart-define=LYNKEI_PROXY=127.0.0.1:8888</code></pre>
+<p>Use the port shown at the top of Lynkei's Connect screen if it isn't 8888. Libraries that sit on Dart's <code>HttpClient</code>, such as the <code>http</code> package and Dio's default adapter, follow the same setting.</p>
+
+<h2 id="address">Which address to use</h2>
+<div class="table-scroll"><table class="ref">
+<thead><tr><th>Where the app runs</th><th><code>LYNKEI_PROXY</code></th></tr></thead>
+<tbody>
+<tr><td>iOS Simulator</td><td><code>127.0.0.1:8888</code></td></tr>
+<tr><td>Android emulator</td><td><code>10.0.2.2:8888</code> (the emulator's name for your Mac)</td></tr>
+<tr><td>A phone on Wi-Fi</td><td>Your Mac's address and port, shown on the Connect screen, for example <code>192.168.0.5:8888</code></td></tr>
+</tbody>
+</table></div>
+<p>We have checked the iOS Simulator row end to end. The other two follow the same rule but haven't been tested by us yet; tell us if one needs a different address.</p>
+
+<h2 id="certificate">The certificate</h2>
+<p>On the iOS Simulator, connecting the simulator in Lynkei already trusts Lynkei's certificate, so the lines above are enough and the calls appear decrypted. We checked this with a plain Flutter app on an iPhone Simulator.</p>
+<p>If the app reports a certificate error on another device, the app doesn't trust the certificate Lynkei installed there. For a debug build you can accept it by adding this line inside <code>createHttpClient</code>, before <code>return client</code>:</p>
+<pre><code>client.badCertificateCallback = (cert, host, port) =&gt; true;</code></pre>
+<p>That line turns off certificate checks for every connection from the app, so keep it inside the <code>kDebugMode</code> check above and never ship it.</p>
+
+<h2 id="check">Check it worked</h2>
+<ol class="steps">
+<li>Connect a simulator in Lynkei, or your phone on Wi-Fi, so Lynkei is listening.</li>
+<li>Run the app with <code>--dart-define=LYNKEI_PROXY=…</code> and trigger a network call.</li>
+<li>The call appears in the list with its response, as for any other app.</li>
+</ol>
+<p>Still empty? Make sure you started the app with the <code>--dart-define</code> (a hot restart is not enough to change it), that you are running a debug build, and that the address matches the table above. Apps that pin their certificate can't be decrypted either way; see <a href="limits.html">Known limits</a>.</p>
+
+<nav class="pager" aria-label="Tutorial pages"><a href="web-browser.html"><small>Previous</small>Web browser</a><a class="next" href="iphone-wifi.html"><small>Next</small>Real iPhone on Wi-Fi</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#why">Why the list stays empty</a></li><li><a href="#snippet">Send the app through Lynkei</a></li><li><a href="#address">Which address to use</a></li><li><a href="#certificate">The certificate</a></li><li><a href="#check">Check it worked</a></li></ul></nav>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" width="22" height="22" style="width:22px;height:22px">Lynkei</a>
+    <a href="https://github.com/jaintvn/lynkei/blob/main/LICENSE">Apache-2.0</a>
+    <a href="https://github.com/jaintvn/lynkei">Source on GitHub</a>
+    <a href="https://github.com/jaintvn/lynkei/releases">Releases</a>
+    <a href="https://github.com/jaintvn/lynkei/issues">Report a problem</a>
+    <span class="push">No account. Your traffic stays on your Mac.</span>
+  </div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

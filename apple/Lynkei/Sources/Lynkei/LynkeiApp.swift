@@ -40,6 +40,9 @@ struct LynkeiApp: App {
                 Button("Share Session…") { SessionIO.share(store: store) }.keyboardShortcut("s", modifiers: [.command, .shift])
             }
         }
+        Settings {
+            SettingsView(island: island)
+        }
         MenuBarExtra {
             LynkeiMenuBar(island: island, store: store)
         } label: {
@@ -49,6 +52,10 @@ struct LynkeiApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        ThemeChoice.saved.apply()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Running from `swift run` gives no bundle; make it a regular foreground app with a Dock icon.
         NSApp.setActivationPolicy(.regular)

@@ -6,7 +6,7 @@ import SwiftUI
 struct LynkeiMark: View {
     var size: CGFloat = 18
     var color: Color = Theme.accent
-    var packet: Color = Theme.s2xx
+    var packet: Color = Theme.s2xx.solid
 
     var body: some View {
         Canvas { ctx, sz in

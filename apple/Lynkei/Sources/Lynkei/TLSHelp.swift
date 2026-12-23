@@ -149,8 +149,8 @@ struct TLSAdviceView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.s4xx.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.s4xx.opacity(0.30)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.s4xx.wash))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.s4xx.edge))
     }
 }
 
@@ -184,8 +184,8 @@ struct TLSBanner: View {
                     }
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(Theme.s4xx.opacity(0.10))
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.s4xx.opacity(0.30)).frame(height: 1) }
+            .background(Theme.s4xx.wash)
+            .overlay(alignment: .bottom) { Rectangle().fill(Theme.s4xx.edge).frame(height: 1) }
         }
     }
 }

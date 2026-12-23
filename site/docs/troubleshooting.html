@@ -40,6 +40,7 @@
 <li><a href="install.html">Install and first launch</a></li>
 <li><a href="connect.html">Connect a device</a></li>
 <li><a href="web-browser.html">Web browser</a></li>
+<li><a href="flutter.html">Flutter apps</a></li>
 <li><a href="iphone-wifi.html">Real iPhone on Wi-Fi</a></li>
 </ul>
 <h2>Features</h2><ul>
@@ -71,7 +72,7 @@
 <tr><td>Calls show as passed-through tunnels</td><td>HTTPS isn't decrypted for that app: the certificate isn't trusted on the device, or the app pins its certificate or ignores user certificates. Lynkei flags "certificate pinning detected".</td></tr>
 <tr><td><code>invalid peer certificate: UnknownIssuer</code></td><td>A company gateway re-signs HTTPS with its own certificate. Fixed in 0.4.1: Lynkei trusts the certificates your Mac trusts. Update Lynkei.</td></tr>
 <tr><td>The Mac's proxy turns itself off after a few seconds</td><td>A VPN or company profile resets it. <code>scutil --proxy</code> and <code>profiles list</code> show what is enforcing it. That's for you or IT to decide.</td></tr>
-<tr><td>Nothing is captured from an app</td><td>Some apps ignore the system proxy (some Flutter, React Native, Unity and custom networking setups). A proxy can't see them yet.</td></tr>
+<tr><td>Nothing is captured from an app</td><td>Some apps ignore the system proxy (some Flutter, React Native, Unity and custom networking setups). For Flutter, see <a href="flutter.html">Flutter apps</a>; for the others a proxy can't see them yet.</td></tr>
 <tr><td>The iPhone setup page doesn't load</td><td>The network stops devices reaching each other. Use a personal hotspot or a travel router. See <a href="iphone-wifi.html#office">office networks</a>.</td></tr>
 <tr><td>Agent tools don't appear</td><td>Restart the agent after adding the server, and make sure Lynkei is open: <code>curl http://127.0.0.1:8890/health</code>.</td></tr>
 <tr><td>Port 8890 is taken</td><td><strong>Help → Connect AI Agent… → More</strong> lets you pick another port. Update your agent's URL once.</td></tr>

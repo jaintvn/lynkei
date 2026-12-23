@@ -197,7 +197,7 @@ struct ScenariosSection: View {
                 Spacer()
                 if scenarios.recordingSince == nil {
                     Button { scenarios.startRecording() } label: {
-                        HStack(spacing: 4) { Circle().fill(Theme.s5xx).frame(width: 7, height: 7); Text("Record") }
+                        HStack(spacing: 4) { Circle().fill(Theme.s5xx.solid).frame(width: 7, height: 7); Text("Record") }
                     }
                     .buttonStyle(PillButtonStyle()).font(.system(size: 11.5, weight: .medium))
                     .help("Record the calls of a flow, then replay them without a server")
@@ -210,7 +210,7 @@ struct ScenariosSection: View {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(s.name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
-                        Text("\(s.exchanges.count) calls\(on ? " · replaying" : "")").font(.system(size: 11)).foregroundStyle(on ? Theme.accent : Theme.faint)
+                        Text("\(s.exchanges.count) calls\(on ? " · replaying" : "")").font(.system(size: 11)).foregroundStyle(on ? Theme.link : Theme.faint)
                     }
                     Spacer()
                     Button(on ? "Stop" : "Replay") {
@@ -221,7 +221,7 @@ struct ScenariosSection: View {
                         .buttonStyle(.plain).foregroundStyle(Theme.faint).help("Delete this scenario")
                 }
                 .padding(.horizontal, 8).padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 8).fill(on ? Theme.accent.opacity(0.10) : Theme.raised))
+                .background(RoundedRectangle(cornerRadius: 8).fill(on ? Theme.accent.wash : Theme.raised))
             }
             if scenarios.scenarios.isEmpty && scenarios.recordingSince == nil {
                 Text("Record a flow once, then replay it offline for demos and UI tests.")
@@ -242,7 +242,7 @@ struct RecordingBar: View {
 
     var body: some View {
         let label = HStack(spacing: 8) {
-            Circle().fill(Theme.s5xx).frame(width: 8, height: 8)
+            Circle().fill(Theme.s5xx.solid).frame(width: 8, height: 8)
             Text("Recording · \(scenarios.recordedCalls(store).count) calls").font(.system(size: 12, weight: .medium)).lineLimit(1)
         }
         let buttons = HStack(spacing: 8) {
@@ -257,8 +257,8 @@ struct RecordingBar: View {
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.s5xx.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.s5xx.opacity(0.35)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.s5xx.wash))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.s5xx.edge))
     }
 
     private func stopAndSave() {

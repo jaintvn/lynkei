@@ -67,7 +67,7 @@ struct EndpointsView: View {
                 }
             }
             .padding(.horizontal, 10).frame(width: 220, height: 30)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
             PillGroup(items: sorts, title: { $0 }, selection: $sort)
             Menu {
@@ -82,7 +82,7 @@ struct EndpointsView: View {
                 HStack(spacing: 5) { Image(systemName: "trash").font(.system(size: 11)); Text("Clear") }
                     .font(.system(size: 12.5, weight: .medium))
                     .padding(.horizontal, 10).frame(height: 30)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
+                    .buttonFace()
             }
             .buttonStyle(.plain).fixedSize()
             .help("Remove all captured calls")
@@ -108,6 +108,7 @@ struct EndpointsView: View {
                     }
                     .font(.system(size: 11, weight: .semibold)).tracking(0.4).foregroundStyle(Theme.faint)
                     .frame(height: 36)
+                    .background(Theme.cardHead)
                     if rows.isEmpty {
                         Text("No calls captured yet.").font(.system(size: 13)).foregroundStyle(Theme.muted).padding(24)
                     }
@@ -141,7 +142,7 @@ struct EndpointsView: View {
                 .frame(minWidth: 1100, maxWidth: .infinity)
             }
         }
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.panel))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.panel).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
         .clipShape(RoundedRectangle(cornerRadius: 14))
     }
@@ -149,6 +150,6 @@ struct EndpointsView: View {
     private func row<C: View>(@ViewBuilder _ content: () -> C) -> some View {
         HStack(spacing: 14) { content() }
             .padding(.horizontal, 18)
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(Theme.rowLine).frame(height: 1) }
     }
 }

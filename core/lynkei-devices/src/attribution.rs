@@ -178,10 +178,10 @@ impl AppResolver for DeviceManager {
             .entry(serial.clone())
             .or_default()
             .insert(socket.inode);
-        let package = self.package_for(serial, socket.uid)?;
         Some(AppIdentity {
             name: None,
-            id: Some(package),
+            id: self.package_for(serial, socket.uid),
+            device: Some(serial.clone()),
         })
     }
 }

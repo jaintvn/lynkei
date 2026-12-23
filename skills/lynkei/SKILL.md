@@ -106,7 +106,7 @@ Ready-made prompts the server offers: `debug_failing_endpoint`, `mock_api_offlin
 | Calls show as passed-through tunnels | HTTPS is not decrypted for that app: the certificate is not trusted on the device, or the app pins its certificate or ignores user certificates. Lynkei flags "certificate pinning detected". Nothing in Lynkei can open a pinned app. |
 | `invalid peer certificate: UnknownIssuer` | A company gateway re-signs HTTPS with its own CA. Fixed in 0.4.1: update Lynkei. Until then, turn SSL decrypt off. |
 | Mac proxy turns itself off after seconds | A VPN or company profile resets it. `scutil --proxy` and `profiles list` show what is enforcing it; this is the user's or IT's call, not something to override. |
-| Nothing captured from a normal app | The app ignores the system proxy (some Flutter, React Native, Unity and custom `okhttp` setups). Say so; a proxy cannot see it. |
+| Nothing captured from a normal app | The app ignores the system proxy (some Flutter, React Native, Unity and custom `okhttp` setups). Say so; a proxy cannot see it. For Flutter, a debug-only `HttpOverrides` with `findProxy = (uri) => 'PROXY 127.0.0.1:8888'` (Android emulator: `10.0.2.2:8888`) sends it through Lynkei; see docs/flutter.html. |
 | No internet through Lynkei on a company network | The network may require its own proxy, and Lynkei cannot chain to one yet. |
 
 ## Rules for the assistant

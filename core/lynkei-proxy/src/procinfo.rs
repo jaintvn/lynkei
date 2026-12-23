@@ -143,7 +143,11 @@ pub fn identity_from_plist(json: &str, bundle_dir: &str) -> Option<AppIdentity> 
         .or_else(|| text("CFBundleName"))
         .or(fallback);
     let id = text("CFBundleIdentifier");
-    (name.is_some() || id.is_some()).then_some(AppIdentity { name, id })
+    (name.is_some() || id.is_some()).then_some(AppIdentity {
+        name,
+        id,
+        device: None,
+    })
 }
 
 /// The simulator UDID in a `ps -E` line: `… SIMULATOR_UDID=6507CF9D-A8F8-4285-96CF-53780AE0EB92 …`.

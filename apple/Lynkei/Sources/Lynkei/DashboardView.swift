@@ -72,7 +72,7 @@ struct DashboardView: View {
                     Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.muted)
                 }
                 .padding(.horizontal, 11).frame(height: 30)
-                .background(RoundedRectangle(cornerRadius: 8).fill(store.appFilter == nil ? .clear : Theme.selection))
+                .background(RoundedRectangle(cornerRadius: 8).fill(store.appFilter == nil ? Theme.button : Theme.selection).cardShadow())
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(store.appFilter == nil ? Theme.line2 : Theme.accent))
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
@@ -84,16 +84,16 @@ struct DashboardView: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 if label == "All devices" || label == "Connect device…" {
-                    Circle().fill(Theme.s2xx).frame(width: 7, height: 7)
+                    Circle().fill(Theme.s2xx.solid).frame(width: 7, height: 7)
                 } else {
                     PlatformIcon(platform: Analytics.platform(ofDevice: label), size: 12, color: Theme.fg)
-                    Circle().fill(Theme.s2xx).frame(width: 6, height: 6)
-                        .shadow(color: live ? Theme.s2xx.opacity(0.8) : .clear, radius: 4)
+                    Circle().fill(Theme.s2xx.solid).frame(width: 6, height: 6)
+                        .shadow(color: live ? Theme.glow(0x3DD68C, 0.8) : .clear, radius: 4)
                 }
-                Text(label).font(.system(size: 12.5, weight: on ? .medium : .regular))
+                Text(label).font(.system(size: 12.5, weight: on ? .medium : .regular)).foregroundStyle(on ? Theme.selectedText : Theme.fg)
             }
             .padding(.horizontal, 11).frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 8).fill(on ? Theme.selection : .clear))
+            .background(RoundedRectangle(cornerRadius: 8).fill(on ? Theme.selection : Theme.button).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Theme.accent : Theme.line2))
         }
         .buttonStyle(.plain)
@@ -111,7 +111,7 @@ struct DashboardView: View {
             HStack(spacing: 14) {
                 if let device {
                     Label { Text("Active device ").foregroundStyle(Theme.muted) + Text(device).fontWeight(.medium) } icon: {
-                        Circle().fill(Theme.s2xx).frame(width: 7, height: 7)
+                        Circle().fill(Theme.s2xx.solid).frame(width: 7, height: 7)
                     }
                 }
                 if let app {
@@ -135,16 +135,7 @@ struct DashboardView: View {
     }
 
     private func kpi(_ label: String, _ value: String, _ delta: String, _ deltaColor: Color, _ color: Color, _ spark: [Double]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(.system(size: 12)).foregroundStyle(Theme.muted)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(value).font(.system(size: 28, weight: .semibold)).tracking(-0.5).foregroundStyle(color == Theme.accent ? Theme.fg : color)
-                Text(delta).font(.system(size: 12)).foregroundStyle(deltaColor).lineLimit(1)
-            }
-            Sparkline(values: spark, color: color, lineWidth: 2).frame(height: 40)
-        }
-        .card()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        KPICard(label: label, value: value, delta: delta, deltaColor: deltaColor, color: color, spark: spark)
     }
 
     private func failing(_ m: Metrics) -> some View {
@@ -152,7 +143,7 @@ struct DashboardView: View {
             HStack {
                 Text("Failing endpoints").font(.system(size: 13, weight: .semibold))
                 Spacer()
-                Button("All endpoints") { screen = .endpoints }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Theme.accent)
+                Button("All endpoints") { screen = .endpoints }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Theme.link)
             }
             if m.failing.isEmpty { Text("Nothing is failing right now.").font(.system(size: 12)).foregroundStyle(Theme.muted) }
             ForEach(m.failing.prefix(4)) { e in
@@ -161,7 +152,7 @@ struct DashboardView: View {
                     Text(e.tunnel ? "ERR" : (e.lastStatus.map(String.init) ?? "ERR"))
                         .font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundStyle(c)
                         .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(c.opacity(0.14)))
+                        .background(RoundedRectangle(cornerRadius: 5).fill(c.tint))
                         .frame(width: 52, alignment: .leading)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(e.method) \(e.path)").font(.system(size: 12, design: .monospaced)).lineLimit(1)
@@ -244,10 +235,10 @@ struct DashboardView: View {
     private func live(_ m: Metrics) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Circle().fill(Theme.s5xx).frame(width: 8, height: 8).shadow(color: Theme.s5xx.opacity(0.4), radius: 4)
+                Circle().fill(Theme.s5xx.solid).frame(width: 8, height: 8).shadow(color: Theme.glow(0xFF6B70, 0.4), radius: 4)
                 Text("Live").font(.system(size: 13, weight: .semibold))
                 Spacer()
-                Button("Open traffic") { screen = .traffic }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Theme.accent)
+                Button("Open traffic") { screen = .traffic }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Theme.link)
             }
             if m.latest.isEmpty { Text("Waiting for traffic…").font(.system(size: 12)).foregroundStyle(Theme.muted).padding(.vertical, 6) }
             ForEach(m.latest) { t in
@@ -271,6 +262,36 @@ struct DashboardView: View {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss.SSS"
         return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+    }
+}
+
+/// One number with its trend. Dark colours the number; light keeps it black, puts the status in a
+/// tag beside it and fills the area under the line down to the edge of the card.
+private struct KPICard: View {
+    let label: String, value: String, delta: String
+    let deltaColor: Color, color: Color
+    let spark: [Double]
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let light = scheme == .light
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label).font(.system(size: 12)).foregroundStyle(Theme.muted)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(value).font(.system(size: 28, weight: .semibold)).tracking(-0.5)
+                    .foregroundStyle(light || color == Theme.accent ? Theme.fg : color)
+                Text(delta).font(.system(size: 12)).foregroundStyle(deltaColor).lineLimit(1)
+                    .padding(.horizontal, light ? 8 : 0).padding(.vertical, light ? 1 : 0)
+                    .background(Capsule().fill(!light ? .clear : deltaColor == Theme.muted ? Theme.s3xx.tint : deltaColor.tint))
+            }
+            Sparkline(values: spark, color: color, lineWidth: 2, filled: light).frame(height: 40)
+                .padding(light ? EdgeInsets(top: 0, leading: -16, bottom: -16, trailing: -16) : EdgeInsets())
+        }
+        .card()
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.lightLine))
+        .cardShadow()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

@@ -48,7 +48,7 @@ struct UsbIPhoneCard: View {
                 Image(systemName: "cable.connector")
                     .font(.system(size: 18))
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.tile))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(phones.contains { $0.isWired } ? "IPHONE OVER USB" : "IPHONE (PAIRED)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -66,7 +66,7 @@ struct UsbIPhoneCard: View {
                         Text(setupURL).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.faint).textSelection(.enabled).lineLimit(1)
                         Spacer()
                         Button("Copy link") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(setupURL, forType: .string) }
-                            .buttonStyle(.plain).font(.system(size: 11.5)).foregroundStyle(Theme.accent)
+                            .buttonStyle(.plain).font(.system(size: 11.5)).foregroundStyle(Theme.link)
                     }
                 }
             }
@@ -77,7 +77,7 @@ struct UsbIPhoneCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }
 }

@@ -166,10 +166,10 @@ struct RewriteView: View {
             addMenu
             if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.s5xx) }
             HStack {
-                Toggle("Enabled", isOn: $draft.enabled).toggleStyle(.switch).controlSize(.small)
+                Toggle("Enabled", isOn: $draft.enabled).toggleStyle(.switch).tint(Theme.control).controlSize(.small)
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Save rule") { save() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                Button("Save rule") { save() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Theme.control)
             }
         }
         .padding(18)
@@ -208,7 +208,7 @@ struct RewriteView: View {
             }
             .padding(10)
         }
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line2))
     }
 
@@ -294,7 +294,7 @@ private struct StepRow: View {
         HStack(alignment: .top, spacing: 8) {
             Text(step.title.uppercased())
                 .font(.system(size: 9.5, weight: .bold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.link)
                 .padding(.horizontal, 6).padding(.vertical, 3)
                 .background(Capsule().fill(Theme.selection))
                 .frame(width: 118, alignment: .leading)
@@ -330,7 +330,7 @@ private struct StepRow: View {
                 TextField("Find", text: $step.find)
                 Image(systemName: "arrow.right").foregroundStyle(Theme.muted)
                 TextField("Replace with", text: $step.replace)
-                Toggle("regex", isOn: $step.regex).toggleStyle(.checkbox).font(.system(size: 11))
+                Toggle("regex", isOn: $step.regex).toggleStyle(.checkbox).tint(Theme.control).font(.system(size: 11))
             default:
                 TextField("ms", text: $step.value).frame(width: 90)
             }

@@ -103,7 +103,11 @@ struct CodeText: NSViewRepresentable {
                     while j < ns.length, [32, 10, 9, 13].contains(ns.character(at: j)) { j += 1 }
                     color = (j < ns.length && ns.character(at: j) == 58) ? NSColor(Theme.key) : NSColor(Theme.str)
                 } else {
-                    color = NSColor(Theme.num)
+                    switch first {
+                    case 116, 102: color = NSColor(Theme.bool)  // true, false
+                    case 110: color = NSColor(Theme.null)
+                    default: color = NSColor(Theme.num)
+                    }
                 }
                 lm.addTemporaryAttribute(.foregroundColor, value: color, forCharacterRange: r)
             }
@@ -131,7 +135,7 @@ struct CodeText: NSViewRepresentable {
             let cur = ranges.isEmpty ? 0 : ((parent.current % ranges.count) + ranges.count) % ranges.count
             for (i, r) in ranges.enumerated() {
                 let strong = i == cur
-                lm.addTemporaryAttribute(.backgroundColor, value: strong ? NSColor.systemOrange.withAlphaComponent(0.75) : NSColor.systemYellow.withAlphaComponent(0.3), forCharacterRange: r)
+                lm.addTemporaryAttribute(.backgroundColor, value: NSColor(strong ? Theme.currentMatch : Theme.match), forCharacterRange: r)
             }
             hadHighlights = !ranges.isEmpty
             let key = "\(q)|\(cur)|\(ranges.count)"

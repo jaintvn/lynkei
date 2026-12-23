@@ -146,6 +146,28 @@ Click **Connect device**. Lynkei finds booted iOS Simulators and Android emulato
 
 On the Connect screen, the **Web browser** card opens Chrome, Brave, Edge, Chromium or Vivaldi (whichever are installed) in a separate copy with its own profile, kept in `~/Library/Application Support/Lynkei/Browsers/`. It is started with `--proxy-server=http://127.0.0.1:<port>`, `--proxy-bypass-list=<-loopback>` (so `localhost` goes through Lynkei too), `--disable-quic` (HTTP/3 would go around the proxy) and `--ignore-certificate-errors-spki-list=<hash of Lynkei's CA key>`, which trusts Lynkei in that profile only. Nothing is added to the keychain and the Mac proxy is left alone, so your usual browser keeps working as before. The browser may show a bar saying the command line flag is unsupported; that is expected. *Reset profile* deletes the profile's logins, cookies and cache (close that browser window first). Safari always follows the Mac's proxy, so it cannot get its own; Firefox keeps its own certificate store and is not supported here yet.
 
+## Flutter apps
+
+Dart's `HttpClient` does not read the system proxy, so a Flutter app can run normally and show nothing in Lynkei. In debug builds, send it through Lynkei with `HttpOverrides`:
+
+```dart
+class LynkeiOverrides extends HttpOverrides {
+  LynkeiOverrides(this.proxy);
+  final String proxy; // "127.0.0.1:8888"
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)..findProxy = (uri) => 'PROXY $proxy';
+}
+
+const lynkeiProxy = String.fromEnvironment('LYNKEI_PROXY');
+void main() {
+  if (kDebugMode && lynkeiProxy.isNotEmpty) HttpOverrides.global = LynkeiOverrides(lynkeiProxy);
+  runApp(const MyApp());
+}
+```
+
+Run with `flutter run --dart-define=LYNKEI_PROXY=127.0.0.1:8888`. Use `10.0.2.2:8888` for the Android emulator, or the Mac's address and port from the Connect screen for a phone on Wi-Fi. On the iOS Simulator, connecting the simulator already trusts Lynkei's certificate, so this is enough. Where the app reports a certificate error, a debug-only `client.badCertificateCallback = (cert, host, port) => true;` accepts it; never ship that line. Checked with a plain Flutter app on an iPhone Simulator; the Android and Wi-Fi addresses are not tested yet.
+
 ## The notch island
 
 A small black pill hugs the notch (a floating pill at top-centre on Macs without one). Beside the notch it shows a pulse with the request rate, how many calls are held at a breakpoint, and a red badge for new failures. Hover or click it to expand: the latest five calls (click one to open it in the main window), the simulators and phones Lynkei can see with a Connect or Disconnect button, Start/Stop, **SSL decrypt** On/Off (off: HTTPS passes through untouched and you see hosts and sizes only), a **Throttle** menu that slows all traffic with a preset (3G, Edge, LTE, lossy LTE, high latency, offline; explicit throttle rules win), and a switch for each kind of rule you have (all rules of that kind on or off together). When a breakpoint holds a request or response, the island opens on its own with **Continue**, **Edit…** and **Abort**. The island also pulses a short notice under the notch for **certificate pinning detected** (an app rejected Lynkei's certificate), a **failure spike** (3 or more failures in 10 seconds) and a **device disconnected** (a connected simulator or phone stopped sending traffic through Lynkei, unless you disconnected it yourself). The menu bar icon chooses *Always*, *Only during activity* or *Off*. If another app already draws in the notch, switch the island to Off or the two will overlap.

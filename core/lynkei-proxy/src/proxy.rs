@@ -202,7 +202,10 @@ impl ProcSink {
         );
         t.app_name = app.name;
         t.app_id = app.id;
-        t.client_device = entry.device.clone();
+        t.client_device = entry
+            .device
+            .clone()
+            .or_else(|| tunnelled.as_ref().and_then(|a| a.device.clone()));
         !(forwarded && self.resolves_tunnels && tunnelled.is_none())
     }
 }

@@ -7,6 +7,7 @@ import SwiftUI
 struct ConnectView: View {
     @Environment(TrafficStore.self) private var traffic
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     @State private var devices: DeviceStore?
     @State private var usbPhones: [PhysicalPhone] = []
 
@@ -46,7 +47,7 @@ struct ConnectView: View {
             footer
         }
         .frame(width: 1000, height: 640)
-        .background(Theme.panel)
+        .background(Theme.sheet)
         .foregroundStyle(Theme.fg)
         .onAppear {
             let s = traffic.deviceStore()
@@ -60,13 +61,15 @@ struct ConnectView: View {
                 try? await Task.sleep(for: .seconds(8))
             }
         }
-        .onDisappear { devices?.stopWatching() }
     }
+
+    /// Light shows the running proxy as a green badge.
+    private var badge: Bool { scheme == .light && traffic.isRunning }
 
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Step 1 of 1 — that’s it").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
+                Text("Step 1 of 1 — that’s it").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.link)
                 Text("Connect a device").font(.system(size: 26, weight: .semibold))
                 Text("Lynkei found these on your Mac. Pick one and it sets up the proxy and certificate for you. Nothing to configure by hand.")
                     .font(.system(size: 14))
@@ -75,19 +78,20 @@ struct ConnectView: View {
             }
             Spacer()
             HStack(spacing: 8) {
-                Circle().fill(traffic.isRunning ? Theme.s2xx : Theme.faint).frame(width: 8, height: 8)
-                Text(traffic.isRunning ? "Proxy listening on" : "Proxy stopped").foregroundStyle(Theme.muted)
+                Circle().fill(traffic.isRunning ? Theme.s2xx.solid : Theme.faint).frame(width: 8, height: 8)
+                Text(traffic.isRunning ? "Proxy listening on" : "Proxy stopped").foregroundStyle(badge ? Theme.s2xx : Theme.muted)
                 Text("\(Host.current().localizedName ?? "this Mac"):\(traffic.port.map(String.init) ?? "—")")
-                    .font(Theme.mono)
+                    .font(Theme.mono).foregroundStyle(badge ? Theme.s2xx : Theme.fg)
             }
             .font(.system(size: 12.5))
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
+            .background(RoundedRectangle(cornerRadius: 10).fill(badge ? Theme.s2xx.tint : Theme.raised))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(badge ? .clear : Theme.line))
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 22)
+        .background(Theme.panel)
     }
 
     private var footer: some View {
@@ -110,10 +114,16 @@ struct ConnectView: View {
 
 // MARK: - Cards
 
+extension FfiDevice {
+    /// Connected earlier, but something Lynkei put on the device is gone or no longer matches.
+    var needsSetupAgain: Bool { tunnelLost || certificateProblem != nil }
+}
+
 struct DeviceCard: View {
     let device: FfiDevice
     let store: DeviceStore
     let trafficSeen: Bool
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let result = store.results[device.id]
@@ -123,9 +133,9 @@ struct DeviceCard: View {
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.system(size: 18))
-                    .foregroundStyle(device.kind.hasPrefix("android") ? Theme.s2xx : Theme.fg)
+                    .foregroundStyle(device.kind.hasPrefix("android") ? Theme.android : Theme.fg)
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.tile))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kindLabel).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -141,7 +151,7 @@ struct DeviceCard: View {
                         get: { device.proxyOn },
                         set: { on in Task { await store.setProxy(device, on: on) } }
                     ))
-                    .toggleStyle(.switch)
+                    .toggleStyle(.switch).tint(Theme.control)
                     .controlSize(.small)
                     .labelsHidden()
                     .disabled(busy)
@@ -153,8 +163,23 @@ struct DeviceCard: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 ChecklistRow(title: "Proxy", step: proxyStep(result, connected: connected), busy: busy)
-                ChecklistRow(title: "Certificate trusted", step: result?.certificate, busy: busy)
+                ChecklistRow(title: "Certificate trusted", step: certificateStep(result), busy: busy)
                 ChecklistRow(title: "Traffic seen", step: trafficStep(connected: connected), busy: false)
+            }
+            if connected, device.needsSetupAgain {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.s4xx)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(device.tunnelLost ? "The link to this device was lost (the device or adb restarted), so its apps cannot reach their servers." : "This device changed since Lynkei set it up, so its HTTPS calls cannot be read.")
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.warnText).fixedSize(horizontal: false, vertical: true)
+                        Button("Set up again") { Task { await store.connect(device) } }
+                            .buttonStyle(PillButtonStyle()).font(.system(size: 12, weight: .medium))
+                            .disabled(busy)
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.s4xx.wash))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(scheme == .light ? Theme.s4xx.edge : .clear))
             }
             if let message = store.errors[device.id] {
                 Text(message).font(.system(size: 12)).foregroundStyle(Theme.s5xx)
@@ -163,13 +188,14 @@ struct DeviceCard: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.s4xx)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("The Mac's proxy is off, so this simulator is not going through Lynkei.").font(.system(size: 12, weight: .medium))
+                        Text("The Mac's proxy is off, so this simulator is not going through Lynkei.").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.warnText)
                         Button("Turn the proxy on again") { Task { await store.setProxy(device, on: true) } }
                             .buttonStyle(PillButtonStyle()).font(.system(size: 12, weight: .medium))
                     }
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.s4xx.opacity(0.10)))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.s4xx.wash))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(scheme == .light ? Theme.s4xx.edge : .clear))
             }
             Button(action: {
                 Task { connected ? await store.disconnect(device) : await store.connect(device) }
@@ -178,8 +204,8 @@ struct DeviceCard: View {
                     .font(.system(size: 13, weight: .semibold))
                     .frame(maxWidth: .infinity)
                     .frame(height: 34)
-                    .foregroundStyle(connected ? Theme.fg : Theme.bg)
-                    .background(RoundedRectangle(cornerRadius: 9).fill(connected ? Color.clear : Theme.accent))
+                    .foregroundStyle(connected ? Theme.fg : Theme.onAccent)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(connected ? Theme.button : Theme.accent).cardShadow())
                     .overlay(RoundedRectangle(cornerRadius: 9).stroke(connected ? Theme.line2 : Color.clear))
             }
             .buttonStyle(.plain)
@@ -187,8 +213,8 @@ struct DeviceCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(connected ? Theme.accent.opacity(0.55) : Theme.line))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised).cardShadow())
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(connected ? Theme.selectionLine : Theme.line))
     }
 
     /// What the Proxy row says: the real state of the device, not only what happened when it connected.
@@ -196,6 +222,11 @@ struct DeviceCard: View {
         guard connected, !device.proxyOn else { return result?.proxy }
         if let proxy = result?.proxy, proxy.state != "done" { return proxy }
         return FfiStep(state: "needs_action", detail: "The proxy is not set on this device (switched off, cleared by hand, or the device restarted). Turn the switch on to capture again.")
+    }
+
+    private func certificateStep(_ result: FfiConnectResult?) -> FfiStep? {
+        if let problem = device.certificateProblem { return FfiStep(state: "failed", detail: problem) }
+        return result?.certificate
     }
 
     private func trafficStep(connected: Bool) -> FfiStep? {
@@ -231,7 +262,7 @@ struct NetworkClientCard: View {
                 Image(systemName: client.kind == .android ? "iphone.gen3" : "iphone")
                     .font(.system(size: 18))
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.tile))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("FOUND ON YOUR WI-FI").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -250,8 +281,8 @@ struct NetworkClientCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.accent.opacity(0.55)))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised).cardShadow())
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.selectionLine))
     }
 }
 
@@ -267,7 +298,7 @@ struct WifiCard: View {
                 Image(systemName: "wifi")
                     .font(.system(size: 18))
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.tile))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("IPHONE OVER WI-FI").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -304,7 +335,7 @@ struct WifiCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }
 }
@@ -313,11 +344,17 @@ struct ChecklistRow: View {
     let title: String
     let step: FfiStep?
     let busy: Bool
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             ZStack {
-                Circle().stroke(color, lineWidth: 1.5).frame(width: 18, height: 18)
+                // Light fills the circle with the state's tint; dark draws its outline.
+                if scheme == .light, step != nil, !busy, step?.state != "pending" {
+                    Circle().fill(color.tint).frame(width: 20, height: 20)
+                } else {
+                    Circle().stroke(color, lineWidth: 1.5).frame(width: 18, height: 18)
+                }
                 if busy {
                     ProgressView().controlSize(.mini)
                 } else if let step {

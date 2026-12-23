@@ -123,13 +123,22 @@ enum Analytics {
         return name
     }
 
-    /// Names of the iOS Simulators seen so far (UDID → "iPhone 17 Pro"), set from the device list.
+    /// Names of the simulators and Android devices seen so far (UDID or adb serial → name).
     nonisolated(unsafe) static var simulatorNames: [String: String] = [:]
+
+    /// How a listed device is named on its calls.
+    static func label(for d: FfiDevice) -> String { simulatorNames[d.id] ?? d.name }
 
     /// The device the call came from: the simulator or the Android device, else this Mac.
     static func deviceLabel(_ t: FfiTransaction) -> String {
+        if let id = t.clientDevice, !id.isEmpty {
+            return simulatorNames[id] ?? (isForwarded(t) ? androidDevice ?? "Android" : "iOS Simulator")
+        }
         if isForwarded(t) { return androidDevice ?? "Android" }
-        if let udid = t.clientDevice, !udid.isEmpty { return simulatorNames[udid] ?? "iOS Simulator" }
+        // A phone on Wi-Fi connects from its own address, not from this Mac.
+        let ip = t.clientAddr.hasPrefix("[") ? String(t.clientAddr.dropFirst().prefix { $0 != "]" })
+            : String(t.clientAddr.prefix { $0 != ":" })
+        if !ip.isEmpty, !ip.hasPrefix("127."), ip != "::1", !ip.hasPrefix("fe80"), !ip.hasPrefix("169.254.") { return "Phone \(ip)" }
         return "This Mac"
     }
 }

@@ -236,6 +236,10 @@ pub struct FfiDevice {
     pub connected: bool,
     /// Whether traffic from the device goes through Lynkei right now.
     pub proxy_on: bool,
+    /// Android: the tunnel to this Mac was lost; the device needs setting up again.
+    pub tunnel_lost: bool,
+    /// Android: why the installed certificate is no longer good, if it is not.
+    pub certificate_problem: Option<String>,
 }
 
 /// One line of the connect checklist.
@@ -290,6 +294,8 @@ fn device(d: lynkei_devices::Device) -> FfiDevice {
         os: d.os,
         connected: d.connected,
         proxy_on: d.proxy_on,
+        tunnel_lost: d.tunnel_lost,
+        certificate_problem: d.certificate_problem,
     }
 }
 

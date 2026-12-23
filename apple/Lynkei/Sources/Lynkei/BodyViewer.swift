@@ -181,11 +181,18 @@ private struct Checkerboard: View {
 /// The body in the inspector: the whole text, scrollable and selectable, with a button for the
 /// full search-and-edit view. An image response is drawn instead (SVG also keeps its source).
 struct BodyView: View {
+    @Environment(\.colorScheme) private var scheme
     let tx: FfiTransaction
     let isRequest: Bool
     @Environment(TrafficStore.self) private var traffic: TrafficStore?
     @State private var showSheet = false
     @State private var showSource = false
+    /// What was changed here, and which body it belongs to.
+    @State private var edit: (key: String, text: String)?
+    @State private var ruleDraft: RewriteDraft?
+    @State private var composing: ComposeDraft?
+
+    private var key: String { "\(tx.id)|\(isRequest)" }
 
     var body: some View {
         if !isRequest, let picture = ResponseImage.of(tx) {
@@ -204,22 +211,29 @@ struct BodyView: View {
         let captured = CapturedBody(tx: tx, isRequest: isRequest)
         return VStack(alignment: .leading, spacing: 8) {
             if let shown = captured.display {
-                CodeText(text: .constant(shown))
-                    .frame(height: 280)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+                let editable = !captured.truncated && !GRPC.isGRPC(tx)
+                let current = edit?.key == key ? edit!.text : shown
+                let text = Binding(get: { current }, set: { edit = (key, $0) })
+                JSONEditor(text: text, editable: editable) {
+                    CodeText(text: text, editable: editable && captured.isJSON)
+                        .well(10)
+                }
+                .frame(height: 320)
+                .id(key)
+                if current != shown { changes(from: shown, to: current) }
                 HStack(spacing: 8) {
                     if !GRPC.isGRPC(tx) {
                         Button { showSheet = true } label: { Label("Search & edit…", systemImage: "magnifyingglass") }
                     }
                     Button("Copy") {
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(shown, forType: .string)
+                        NSPasteboard.general.setString(current, forType: .string)
                     }
                     Text("\(formatBytes(captured.size))\(GRPC.isGRPC(tx) ? " · decoded gRPC, read-only" : (captured.isJSON ? " · JSON" : ""))")
                         .font(.system(size: 11.5)).foregroundStyle(Theme.faint)
                     if captured.truncated {
                         Label("only the first part was captured", systemImage: "exclamationmark.triangle")
-                            .font(.system(size: 11.5)).foregroundStyle(Theme.accent)
+                            .font(.system(size: 11.5)).foregroundStyle(Theme.link)
                     }
                 }
                 .buttonStyle(PillButtonStyle())
@@ -232,16 +246,53 @@ struct BodyView: View {
                     .foregroundStyle(Theme.faint)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+                    .well(10)
             } else {
                 Text(captured.size == 0 ? "Empty" : "\(formatBytes(captured.size)) binary or not captured")
                     .foregroundStyle(Theme.faint)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+                    .well(10)
             }
         }
-        .sheet(isPresented: $showSheet) { BodySheet(tx: tx, isRequest: isRequest) }
+        .sheet(isPresented: $showSheet) { BodySheet(tx: tx, isRequest: isRequest, edited: edit?.key == key ? edit?.text : nil) }
+        .sheet(item: $ruleDraft) { RewriteView(draft: $0) }
+        .sheet(item: $composing) { ComposeView(draft: $0) }
+    }
+
+    /// Shown once something was edited: what to do with the change.
+    private func changes(from original: String, to edited: String) -> some View {
+        HStack(spacing: 8) {
+            Label("Edited", systemImage: "pencil").font(.system(size: 12)).foregroundStyle(Theme.link)
+            Spacer(minLength: 0)
+            Button("Revert") { edit = nil }
+            if isRequest {
+                Button("Send edited…") {
+                    var d = ComposeDraft(copying: tx)
+                    d.body = edited
+                    d.bodyWarning = nil
+                    composing = d
+                }
+            }
+            Button("Keep as a modify rule…") {
+                ruleDraft = RewriteDraft(editing: isRequest, of: tx, from: original, to: edited)
+            }
+            .help("Opens the Modify editor with these changes, so they apply every time this call is made")
+        }
+        .buttonStyle(PillButtonStyle())
+        .padding(scheme == .light ? EdgeInsets(top: 9, leading: 11, bottom: 9, trailing: 11) : EdgeInsets())
+        .background { if scheme == .light { RoundedRectangle(cornerRadius: 9).fill(Theme.selection).strokeBorder(Theme.selectionLine) } }
+    }
+}
+
+extension RewriteDraft {
+    /// A modify rule that makes the same changes to this call's body every time.
+    init(editing isRequest: Bool, of tx: FfiTransaction, from original: String, to edited: String) {
+        self.init(copying: tx)
+        let i = isRequest ? 0 : 1
+        sides[i].steps = bodyChangeSteps(original: original, edited: edited)
+        startTab = i
+        name = "Edit \(isRequest ? "request" : "response") of \(tx.host)\(path)"
     }
 }
 
@@ -255,25 +306,28 @@ struct BodySheet: View {
     private let captured: CapturedBody
     private let original: String
     @State private var text: String
-    @State private var fields: [JSONField] = []
-    @State private var mode = "Text"
+    @State private var mode: String
     @State private var query = ""
     @State private var matches = 0
     @State private var current = 0
     @State private var editing = false
     @State private var ruleDraft: RewriteDraft?
-    @State private var parseError = false
 
-    init(tx: FfiTransaction, isRequest: Bool) {
+    init(tx: FfiTransaction, isRequest: Bool, edited: String? = nil) {
         self.tx = tx
         self.isRequest = isRequest
         let c = CapturedBody(tx: tx, isRequest: isRequest)
         captured = c
         original = c.display ?? ""
-        _text = State(initialValue: c.display ?? "")
+        _text = State(initialValue: edited ?? c.display ?? "")
+        _mode = State(initialValue: c.isJSON ? "Tree" : "Text")
     }
 
-    private var changed: Bool { text != original }
+    private var changed: Bool {
+        guard text != original else { return false }
+        if let a = JSONValue.parse(original), let b = JSONValue.parse(text) { return a != b }
+        return true
+    }
     private var canEdit: Bool { !captured.truncated }
 
     var body: some View {
@@ -288,12 +342,12 @@ struct BodySheet: View {
             toolbar
             if captured.truncated {
                 Label("Lynkei kept only the first part of this body, so editing is off.", systemImage: "exclamationmark.triangle")
-                    .font(.system(size: 12)).foregroundStyle(Theme.accent)
+                    .font(.system(size: 12)).foregroundStyle(Theme.link)
             }
             Group {
-                if mode == "Fields" { fieldsList } else {
+                if mode == "Tree" { JSONTreeView(text: $text, editable: canEdit, query: query) } else {
                     CodeText(text: $text, editable: editing && canEdit, query: query, current: current) { matches = $0 }
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised).cardShadow())
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(editing ? Theme.accent.opacity(0.6) : Theme.line2))
                 }
             }
@@ -303,7 +357,6 @@ struct BodySheet: View {
         .padding(18)
         .frame(width: 920, height: 700)
         .background(Theme.panel)
-        .onChange(of: text) { if mode == "Fields" { reloadFields() } }
         .sheet(item: $ruleDraft) { RewriteView(draft: $0) }
     }
 
@@ -313,15 +366,14 @@ struct BodySheet: View {
         HStack(spacing: 10) {
             if captured.isJSON {
                 Picker("", selection: $mode) {
+                    Text("Tree").tag("Tree")
                     Text("Text").tag("Text")
-                    Text("Fields").tag("Fields")
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 140)
-                .onChange(of: mode) { if mode == "Fields" { reloadFields() } }
             }
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-                TextField(mode == "Fields" ? "Filter fields by name or value" : "Search in the body", text: $query)
+                TextField(mode == "Tree" ? "Filter by name or value" : "Search in the body", text: $query)
                     .textFieldStyle(.plain).font(Theme.mono)
                     .onSubmit { current += 1 }
                     .onChange(of: query) { current = 0 }
@@ -333,11 +385,11 @@ struct BodySheet: View {
                 }
             }
             .padding(.horizontal, 10).frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
             Spacer(minLength: 4)
             if mode == "Text" {
-                Toggle("Edit", isOn: $editing).toggleStyle(.switch).controlSize(.small).disabled(!canEdit)
+                Toggle("Edit", isOn: $editing).toggleStyle(.switch).tint(Theme.control).controlSize(.small).disabled(!canEdit)
                 Button("Format") { format() }.disabled(!canEdit || !editing)
             }
             Button("Copy") {
@@ -348,70 +400,8 @@ struct BodySheet: View {
         .buttonStyle(PillButtonStyle())
     }
 
-    // MARK: Fields
-
-    private var visibleFields: [JSONField] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return fields }
-        return fields.filter { $0.path.lowercased().contains(q) || $0.display.lowercased().contains(q) }
-    }
-
-    private var fieldsList: some View {
-        Group {
-            if parseError {
-                Text("The text is not valid JSON right now. Fix it in the Text view first.")
-                    .foregroundStyle(Theme.s5xx).frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(visibleFields) { f in
-                            HStack(spacing: 10) {
-                                Text(f.kind.rawValue)
-                                    .font(.system(size: 9.5, weight: .bold)).foregroundStyle(kindColor(f.kind))
-                                    .frame(width: 44, alignment: .leading)
-                                Text(f.path).font(Theme.mono).foregroundStyle(Theme.muted)
-                                    .lineLimit(1).truncationMode(.middle).frame(width: 330, alignment: .leading)
-                                    .help(f.path)
-                                if f.kind == .empty || !canEdit {
-                                    Text(f.display).font(Theme.mono).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                                } else {
-                                    TextField("", text: Binding(get: { f.display }, set: { edit(f, $0) }))
-                                        .textFieldStyle(.roundedBorder).font(Theme.mono)
-                                }
-                            }
-                            .padding(.vertical, 4).padding(.horizontal, 10)
-                            Divider().overlay(Theme.line)
-                        }
-                        if fields.count >= 5000 { Text("Showing the first 5000 fields. Use the Text view for the rest.").font(.system(size: 11.5)).foregroundStyle(Theme.faint).padding(10) }
-                    }
-                }
-                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
-            }
-        }
-    }
-
-    private func kindColor(_ k: JSONField.Kind) -> Color {
-        switch k {
-        case .string: return Theme.s2xx
-        case .number: return Theme.accent
-        case .bool: return Theme.paused
-        case .null: return Theme.faint
-        case .empty: return Theme.muted
-        }
-    }
-
-    private func reloadFields() {
-        if let doc = JSONDoc(text: text) { fields = doc.fields(); parseError = false } else { parseError = true }
-    }
-
-    private func edit(_ f: JSONField, _ typed: String) {
-        guard var doc = JSONDoc(text: text) else { parseError = true; return }
-        doc.set(f, to: typed)
-        text = doc.pretty
-    }
-
     private func format() {
-        if JSONDoc(text: text) != nil { text = JSONFormat.pretty(text) }
+        if JSONValue.parse(text) != nil { text = JSONFormat.pretty(text) }
     }
 
     // MARK: Footer
@@ -421,25 +411,20 @@ struct BodySheet: View {
             if changed {
                 let steps = bodyChangeSteps(original: original, edited: text)
                 Label("\(steps.count == 1 && steps[0].kind == "set_body" ? "Whole body replaced" : "\(steps.count) field\(steps.count == 1 ? "" : "s") changed")", systemImage: "pencil")
-                    .font(.system(size: 12)).foregroundStyle(Theme.accent)
+                    .font(.system(size: 12)).foregroundStyle(Theme.link)
             } else {
-                Text(editing || mode == "Fields" ? "Nothing changed yet." : "Turn on Edit to change the text by hand, or use Fields to change values one by one.")
+                Text(editing || mode == "Tree" ? "Nothing changed yet." : "Turn on Edit to change the text by hand, or use Tree to change keys and values one by one.")
                     .font(.system(size: 12)).foregroundStyle(Theme.faint)
             }
             Spacer()
             Button("Revert") { text = original }.disabled(!changed)
             Button("Keep as a modify rule…") { startRule() }
-                .buttonStyle(.borderedProminent).disabled(!changed)
+                .buttonStyle(.borderedProminent).tint(Theme.control).disabled(!changed)
                 .help("Opens the Modify editor with these changes, so they apply every time this call is made")
         }
     }
 
     private func startRule() {
-        var d = RewriteDraft(copying: tx)
-        let i = isRequest ? 0 : 1
-        d.sides[i].steps = bodyChangeSteps(original: original, edited: text)
-        d.startTab = i
-        d.name = "Edit \(isRequest ? "request" : "response") of \(tx.host)\(d.path)"
-        ruleDraft = d
+        ruleDraft = RewriteDraft(editing: isRequest, of: tx, from: original, to: text)
     }
 }

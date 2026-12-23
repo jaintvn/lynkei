@@ -159,7 +159,7 @@ struct CompareView: View {
             ForEach(model.recents.prefix(6), id: \.path) { recentRow($0) }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
     }
 
@@ -185,7 +185,7 @@ struct CompareView: View {
                     }
                     if !model.recents.isEmpty { recents }
                     HStack(spacing: 14) {
-                        Toggle("Match by path only (staging vs production)", isOn: $model.ignoreHost).toggleStyle(.switch).controlSize(.small).font(.system(size: 12))
+                        Toggle("Match by path only (staging vs production)", isOn: $model.ignoreHost).toggleStyle(.switch).tint(Theme.control).controlSize(.small).font(.system(size: 12))
                         Spacer()
                         Button(model.working ? "Comparing…" : "Compare") { model.run(current: store.transactions) }
                             .buttonStyle(PillButtonStyle()).disabled(model.working || !ready)
@@ -216,7 +216,7 @@ struct CompareView: View {
                 .font(.system(size: 12)).foregroundStyle(Theme.muted)
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
     }
 
@@ -233,7 +233,7 @@ struct CompareView: View {
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
     }
 
@@ -250,7 +250,7 @@ struct CompareView: View {
                 chip("\(s.removed) gone", Theme.s3xx, on: s.removed > 0)
                 chip("\(s.same) unchanged", Theme.faint, on: true)
                 Spacer()
-                Toggle("Show unchanged", isOn: $model.showUnchanged).toggleStyle(.switch).controlSize(.small).font(.system(size: 12))
+                Toggle("Show unchanged", isOn: $model.showUnchanged).toggleStyle(.switch).tint(Theme.control).controlSize(.small).font(.system(size: 12))
                 Button("Copy report") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(r.text(), forType: .string)
@@ -269,16 +269,16 @@ struct CompareView: View {
     private func chip(_ text: String, _ color: Color, on: Bool) -> some View {
         Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(on ? color : Theme.faint)
             .padding(.horizontal, 10).frame(height: 24)
-            .background(Capsule().fill((on ? color : Theme.faint).opacity(0.12)))
+            .background(Capsule().fill(on ? color.tint : Theme.s3xx.tint))
     }
 
     private func endpointRow(_ e: CompareReport.Endpoint) -> some View {
         let color = severityColor(e.worst)
         return HStack(alignment: .top, spacing: 0) {
-            Rectangle().fill(color).frame(width: 3)
+            Rectangle().fill(color.solid).frame(width: 3)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(e.method).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(Theme.accent)
+                    Text(e.method).font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundStyle(Theme.link)
                     Text(e.path).font(.system(size: 12.5, weight: .medium, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     if !e.host.isEmpty { Text(e.host).font(.system(size: 11.5)).foregroundStyle(Theme.faint).lineLimit(1) }
@@ -298,7 +298,7 @@ struct CompareView: View {
             .padding(10)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.panel))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.panel).cardShadow())
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line))
     }

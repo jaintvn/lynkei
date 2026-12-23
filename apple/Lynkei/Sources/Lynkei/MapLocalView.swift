@@ -43,7 +43,7 @@ struct MapLocalView: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Add rule") { save() }
-                    .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).tint(Theme.control)
                     .disabled(path.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }

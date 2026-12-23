@@ -95,7 +95,7 @@ struct InspectorView: View {
                     Text(t)
                         .font(.system(size: 12.5, weight: .medium))
                         .lineLimit(1).fixedSize()
-                        .foregroundStyle(current == t ? Theme.fg : Theme.muted)
+                        .foregroundStyle(current == t ? Theme.selectedText : Theme.muted)
                         .frame(height: 38)
                         .overlay(alignment: .bottom) { if current == t { Rectangle().fill(Theme.accent).frame(height: 2) } }
                         .contentShape(Rectangle())
@@ -202,8 +202,8 @@ struct InspectorView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.s5xx.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.s5xx.opacity(0.30)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.s5xx.wash))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.s5xx.edge))
     }
 
     private func clock(_ ms: UInt64) -> String {
@@ -256,38 +256,53 @@ struct HeadersView: View {
                 .font(.system(size: 11.5, design: .monospaced))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
             }
         }
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+        .well(10)
     }
 }
 
 /// Frames of an upgraded WebSocket connection: direction, type, size, text preview.
 struct WebSocketView: View {
     let messages: [FfiWsMessage]
+    @State private var open: Set<Int> = []
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(messages.prefix(300).enumerated()), id: \.offset) { _, m in
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: m.sent ? "arrow.up" : "arrow.down")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(m.sent ? Theme.accent : Theme.s2xx)
-                        .frame(width: 12)
-                    Text(m.kind).font(Theme.monoSmall).foregroundStyle(Theme.muted).frame(width: 64, alignment: .leading)
-                    Text(m.preview ?? "\(formatBytes(m.size))")
-                        .font(.system(size: 11.5, design: .monospaced))
-                        .lineLimit(3)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("\(m.atMs) ms").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.faint)
+            ForEach(Array(messages.prefix(300).enumerated()), id: \.offset) { i, m in
+                let json = m.preview.flatMap { $0.first == "{" || $0.first == "[" ? $0 : nil }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: m.sent ? "arrow.up" : "arrow.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(m.sent ? Theme.link : Theme.s2xx)
+                            .frame(width: 12)
+                        Text(m.kind).font(Theme.monoSmall).foregroundStyle(Theme.muted).frame(width: 64, alignment: .leading)
+                        Text(m.preview ?? "\(formatBytes(m.size))")
+                            .font(.system(size: 11.5, design: .monospaced))
+                            .lineLimit(3)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if json != nil {
+                            Button { if open.remove(i) == nil { open.insert(i) } } label: {
+                                Image(systemName: open.contains(i) ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .bold))
+                            }
+                            .buttonStyle(.plain).help("Show as a tree")
+                        }
+                        Text("\(m.atMs) ms").font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Theme.faint)
+                    }
+                    if let json, open.contains(i) {
+                        JSONTreeView(text: .constant(json), editable: false).frame(height: 200)
+                    }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
             }
         }
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+        .well(10)
     }
 }
 
@@ -314,13 +329,13 @@ struct EndpointRules: View {
                         }
                         Spacer()
                         Toggle("", isOn: Binding(get: { r.enabled }, set: { store.setRule(r.id, enabled: $0) }))
-                            .labelsHidden().toggleStyle(.switch).controlSize(.small)
+                            .labelsHidden().toggleStyle(.switch).tint(Theme.control).controlSize(.small)
                     }
                 }
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line2))
         }
     }

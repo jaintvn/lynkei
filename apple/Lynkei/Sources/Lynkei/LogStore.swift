@@ -317,7 +317,7 @@ struct LogsTab: View {
                 if appKnown { Toggle("Only \(app)", isOn: $appOnly).lineLimit(1) }
                 Spacer(minLength: 0)
             }
-            .toggleStyle(.switch).controlSize(.small).font(.system(size: 12))
+            .toggleStyle(.switch).tint(Theme.control).controlSize(.small).font(.system(size: 12))
             if appKnown && appOnly && mine.isEmpty && !all.isEmpty {
                 Text("No lines from \(app) in this window, so all processes are shown.").font(.system(size: 11.5)).foregroundStyle(Theme.faint)
             }
@@ -330,12 +330,12 @@ struct LogsTab: View {
                     switch item {
                     case .marker(_, let t, let text):
                         HStack {
-                            Text(text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.accent)
+                            Text(text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.link)
                             Spacer()
-                            Text(offset(t - start)).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.accent)
+                            Text(offset(t - start)).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.link)
                         }
                         .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(Theme.accent.opacity(0.10))
+                        .background(Theme.accent.wash)
                     case .line(let l):
                         HStack(alignment: .top, spacing: 8) {
                             Text(offset(l.timeMs - start)).foregroundStyle(Theme.faint).frame(width: 62, alignment: .trailing)
@@ -348,7 +348,7 @@ struct LogsTab: View {
                     }
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+            .well(10)
         }
     }
 

@@ -2,7 +2,7 @@ import AppKit
 import LynkeiKit
 import SwiftUI
 
-/// The notch "island": a small black pill that hugs the notch (or floats at top-centre on Macs
+/// The notch "island": a small pill, black or white with the theme, that hugs the notch (or floats at top-centre on Macs
 /// without one), shows live traffic at a glance, expands on hover with the latest calls and rule
 /// toggles, and takes over when a breakpoint is holding a request.
 @MainActor
@@ -18,6 +18,8 @@ final class IslandController {
             case .off: return "Off"
             }
         }
+        /// For the switcher in Settings.
+        var short: String { self == .activity ? "During activity" : title }
     }
 
     var mode: Mode {
@@ -53,6 +55,8 @@ final class IslandController {
 
     @ObservationIgnored private let store: TrafficStore
     @ObservationIgnored private var panel: IslandPanel?
+    /// The island changed size; the window redraws its shadow once the change has settled.
+    @ObservationIgnored private var shadowStale = false
     @ObservationIgnored private var hovering = false
     @ObservationIgnored private var pinned = false
     @ObservationIgnored private var collapseTask: Task<Void, Never>?
@@ -186,7 +190,7 @@ final class IslandController {
 
     func showMainWindow() {
         NSApp.activate(ignoringOtherApps: true)
-        for w in NSApp.windows where w !== panel && w.canBecomeMain {
+        for w in NSApp.windows where w !== panel && w.canBecomeMain && w.identifier?.rawValue.hasPrefix("main") == true {
             w.makeKeyAndOrderFront(nil)
             break
         }
@@ -233,7 +237,14 @@ final class IslandController {
         let deviceRows = min(3, store.deviceStore().devices.count)
         let target = Self.targetSize(g, expanded: wantExpanded, held: held, deviceRows: deviceRows, alert: alert != nil)
         let changed = target != size || g != geometry || wantExpanded != expanded || !panel.isVisible
-        guard changed else { return }
+        // White needs a shadow to stand off a light menu bar. The window draws it, so it never catches clicks.
+        let light = panel.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
+        if panel.hasShadow != light { panel.hasShadow = light }
+        guard changed else {
+            if shadowStale { shadowStale = false; panel.invalidateShadow() }
+            return
+        }
+        shadowStale = true
         let animate = panel.isVisible
         withAnimation(.spring(duration: 0.32, bounce: 0.18)) {
             geometry = g
@@ -276,8 +287,6 @@ final class IslandController {
 
 /// Borderless panel that never takes focus from the app being debugged.
 final class IslandPanel: NSPanel {
-    /// The island is black glass whatever the system appearance, so its colours stay the dark ones.
-    override var effectiveAppearance: NSAppearance { NSAppearance(named: .darkAqua)! }
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
@@ -291,15 +300,14 @@ struct IslandView: View {
     var body: some View {
         let g = island.geometry
         ZStack(alignment: .top) {
-            UnevenRoundedRectangle(
-                bottomLeadingRadius: island.expanded ? 26 : 14, bottomTrailingRadius: island.expanded ? 26 : 14
-            )
-            .fill(.black)
-            .overlay {
-                if island.expanded && !store.paused.isEmpty {
-                    UnevenRoundedRectangle(bottomLeadingRadius: 26, bottomTrailingRadius: 26)
-                        .stroke(Color(hex: 0xFF9F43).opacity(0.45), lineWidth: 1)
-                }
+            let r: CGFloat = island.expanded ? 26 : 14, top: CGFloat = g.hasNotch ? 0 : r
+            let shape = UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: r, bottomTrailingRadius: r, topTrailingRadius: top)
+            shape.fill(Theme.Island.fill)
+                .overlay { shape.strokeBorder(island.expanded && !store.paused.isEmpty ? Theme.Island.heldLine : Theme.Island.line, lineWidth: 1) }
+            // The notch is black whatever the theme; without this a white island would run across it.
+            if g.hasNotch {
+                UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
+                    .fill(.black).frame(width: g.notchWidth, height: g.barHeight)
             }
             if island.expanded {
                 IslandExpanded(island: island, store: store)
@@ -316,7 +324,6 @@ struct IslandView: View {
         .contentShape(Rectangle())
         .onHover { island.hover($0) }
         .onTapGesture { island.togglePinned() }
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -333,24 +340,24 @@ struct IslandCompact: View {
             let device = island.focusedDevice
             HStack(spacing: 0) {
                 HStack(spacing: 6) {
-                    PlatformIcon(platform: Analytics.platform(ofDevice: device), size: 11, color: held > 0 ? Theme.paused : Theme.s2xx)
-                    Text(device).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                    PlatformIcon(platform: Analytics.platform(ofDevice: device), size: 11, color: held > 0 ? Theme.paused.solid : Theme.s2xx.solid)
+                    Text(device).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.Island.text).lineLimit(1)
                 }
                 .frame(width: IslandController.earWidth - 14, alignment: .leading)
                 .padding(.leading, 14)
                 Spacer(minLength: g.notchWidth)
                 HStack(spacing: 7) {
-                    Circle().fill(held > 0 ? Theme.paused : (store.isRunning ? Theme.accent : Theme.s5xx))
+                    Circle().fill(held > 0 ? Theme.paused.solid : (store.isRunning ? Theme.accent : Theme.s5xx.solid))
                         .frame(width: 6, height: 6)
-                        .overlay(Circle().stroke((held > 0 ? Theme.paused : Theme.accent).opacity(0.3), lineWidth: 3))
+                        .overlay(Circle().stroke((held > 0 ? Theme.paused.solid : Theme.accent).opacity(0.3), lineWidth: 3))
                     Text(held > 0 ? "\(held) held" : String(format: "%.0f/s", rate.rounded()))
-                        .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.white)
+                        .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(Theme.Island.text)
                     if island.unseenFailures > 0 {
                         Text("\(island.unseenFailures)")
                             .font(.system(size: 10.5, weight: .bold))
-                            .foregroundStyle(Color(hex: 0x0D0E11))
+                            .foregroundStyle(Theme.Island.onBadge)
                             .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
-                            .background(Capsule().fill(Color(hex: 0xFF6B70)))
+                            .background(Capsule().fill(Theme.Island.badge))
                     }
                 }
                 .frame(width: IslandController.earWidth - 14, alignment: .trailing)
@@ -392,21 +399,21 @@ struct IslandExpanded: View {
             let names = deviceNames
             if names.isEmpty {
                 Text(store.isRunning ? "Waiting for a device…" : "Lynkei is stopped")
-                    .font(.system(size: 12)).foregroundStyle(.white.opacity(0.62)).frame(height: 34)
+                    .font(.system(size: 12)).foregroundStyle(Theme.Island.muted).frame(height: 34)
             }
             ForEach(names, id: \.self) { n in
                 let on = island.focusedDevice == n
                 let rate = store.islandRows.suffix(300).filter { Analytics.deviceLabel($0) == n && Double($0.startedAtMs) > (Date().timeIntervalSince1970 - 5) * 1000 }.count / 5
                 Button { island.focusDevice = n } label: {
                     HStack(spacing: 7) {
-                        PlatformIcon(platform: Analytics.platform(ofDevice: n), size: 11, color: .white)
+                        PlatformIcon(platform: Analytics.platform(ofDevice: n), size: 11, color: Theme.Island.text)
                         Text(n).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                         Spacer(minLength: 0)
-                        Text("\(rate)/s").font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.62))
+                        Text("\(rate)/s").font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.Island.muted)
                     }
                     .padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: 34)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.white.opacity(0.10) : .clear))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(on ? 0.18 : 0.08)))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(on ? Theme.Island.tabOn : .clear))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Theme.Island.tabOnLine : Theme.Island.tabLine))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -424,7 +431,7 @@ struct IslandExpanded: View {
             Spacer(minLength: 0)
             if store.islandFavouritesOnly && !store.hasFavourites {
                 Text("Star an app or endpoint to pin it")
-                    .font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
+                    .font(.system(size: 10.5)).foregroundStyle(Theme.Island.muted).lineLimit(1)
             }
         }
     }
@@ -434,19 +441,19 @@ struct IslandExpanded: View {
         let rows = store.islandRows.reversed().lazy.filter { device == nil || Analytics.deviceLabel($0) == device }.prefix(5)
         return VStack(spacing: 2) {
             if rows.isEmpty {
-                Text("No calls yet").font(.system(size: 12)).foregroundStyle(.white.opacity(0.62)).frame(height: 26)
+                Text("No calls yet").font(.system(size: 12)).foregroundStyle(Theme.Island.muted).frame(height: 26)
             }
             ForEach(Array(rows)) { tx in
                 Button { island.open(tx) } label: {
                     HStack(spacing: 8) {
                         Text(statusText(tx)).font(.system(size: 11, weight: .bold, design: .monospaced))
                             .foregroundStyle(islandStatusColor(tx)).frame(width: 40, alignment: .leading)
-                        Text(tx.method).font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.62))
+                        Text(tx.method).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.Island.muted)
                             .frame(width: 42, alignment: .leading)
                         Text(tx.path).font(.system(size: 11.5, design: .monospaced)).lineLimit(1).truncationMode(.tail)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(verbatim: tx.state == .inProgress || tx.durationMs == 0 ? "—" : (tx.durationMs >= 1000 ? String(format: "%.2f s", Double(tx.durationMs) / 1000) : "\(tx.durationMs) ms"))
-                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(.white.opacity(0.7))
+                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.Island.muted)
                             .frame(width: 50, alignment: .trailing)
                     }
                     .padding(.horizontal, 6).frame(height: 26)
@@ -466,13 +473,13 @@ struct IslandExpanded: View {
     }
 
     private func islandStatusColor(_ tx: FfiTransaction) -> Color {
-        if tx.state == .failed { return Color(hex: 0xFF6B70) }
+        if tx.state == .failed { return Theme.Island.failed }
         switch (tx.status ?? 0) / 100 {
-        case 2: return Color(hex: 0x3DD68C)
-        case 3: return Color(hex: 0x9AACC6)
-        case 4: return Color(hex: 0xF5B544)
-        case 5: return Color(hex: 0xFF6B70)
-        default: return .white.opacity(0.62)
+        case 2: return Theme.s2xx
+        case 3: return Theme.s3xx
+        case 4: return Theme.s4xx
+        case 5: return Theme.s5xx
+        default: return Theme.Island.muted
         }
     }
 
@@ -485,24 +492,25 @@ struct IslandExpanded: View {
             rules.forEach { store.setRule($0.id, enabled: !on) }
         }
         let items: [(String, Bool, Color, () -> Void)] = [
-            ("Proxy", store.isRunning, Color(hex: 0x7C8CFF), { store.isRunning ? store.stop() : store.start() }),
-            ("SSL", store.decrypt, Color(hex: 0x3DD68C), { store.setDecrypt(!store.decrypt) }),
-            ("Pause", rulesOn("breakpoint"), Color(hex: 0xFF9F43), { flip("breakpoint") }),
-            ("Modify", rulesOn("rewrite"), Color(hex: 0x3DD68C), { flip("rewrite") }),
-            ("Mock", rulesOn("map local"), Color(hex: 0x3DD68C), { flip("map local") }),
-            ("Slow network", store.globalThrottle != nil, Color(hex: 0x3DD68C), { store.setGlobalThrottle(store.globalThrottle == nil ? "3g" : nil) }),
+            ("Proxy", store.isRunning, Theme.accent, { store.isRunning ? store.stop() : store.start() }),
+            ("SSL", store.decrypt, Theme.s2xx.solid, { store.setDecrypt(!store.decrypt) }),
+            ("Pause", rulesOn("breakpoint"), Theme.paused.solid, { flip("breakpoint") }),
+            ("Modify", rulesOn("rewrite"), Theme.s2xx.solid, { flip("rewrite") }),
+            ("Mock", rulesOn("map local"), Theme.s2xx.solid, { flip("map local") }),
+            ("Slow network", store.globalThrottle != nil, Theme.s2xx.solid, { store.setGlobalThrottle(store.globalThrottle == nil ? "3g" : nil) }),
         ]
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
             ForEach(items, id: \.0) { label, on, dot, action in
                 Button(action: action) {
                     HStack(spacing: 7) {
-                        Circle().fill(on ? dot : Color.white.opacity(0.25)).frame(width: 7, height: 7)
+                        Circle().fill(on ? dot : Theme.Island.offDot).frame(width: 7, height: 7)
                         Text(label).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                         Spacer(minLength: 0)
                     }
-                    .foregroundStyle(on ? Color(hex: 0xF2F3F6) : .white.opacity(0.62))
+                    .foregroundStyle(on ? Theme.Island.text : Theme.Island.muted)
                     .padding(.horizontal, 10).frame(height: 34)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(on ? 0.12 : 0.04)))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(on ? Theme.Island.toggleOn : Theme.Island.toggleOff).shadow(color: on ? Theme.shadow : .clear, radius: 1, y: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Theme.Island.toggleOnLine : .clear))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -514,24 +522,24 @@ struct IslandExpanded: View {
         let path = URL(string: p.url).map { $0.path.isEmpty ? "/" : $0.path } ?? p.url
         return VStack(spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "pause.fill").font(.system(size: 13)).foregroundStyle(Color(hex: 0xFF9F43))
+                Image(systemName: "pause.fill").font(.system(size: 13)).foregroundStyle(Theme.paused)
                     .frame(width: 34, height: 34)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0xFF9F43).opacity(0.18)))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.paused.tint))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Paused · \(island.focusedDevice) · \(p.response ? "response" : "request")")
-                        .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Color(hex: 0xFF9F43)).lineLimit(1)
+                        .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.paused).lineLimit(1)
                     Text("\(p.method) \(path)").font(.system(size: 13, weight: .semibold, design: .monospaced))
                         .lineLimit(1).truncationMode(.middle)
                 }
                 Spacer(minLength: 0)
                 if store.paused.count > 1 {
-                    Text("+\(store.paused.count - 1)").font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.white.opacity(0.62))
+                    Text("+\(store.paused.count - 1)").font(.system(size: 11.5, design: .monospaced)).foregroundStyle(Theme.Island.muted)
                 }
             }
             HStack(spacing: 6) {
-                bpButton("Continue", fill: Color(hex: 0x7C8CFF), fg: Color(hex: 0x0D0E11)) { store.resumePaused(p, edit: nil) }
-                bpButton("Edit", fill: Color.white.opacity(0.10), fg: Color(hex: 0xF2F3F6)) { island.showMainWindow() }
-                bpButton("Abort", fill: Color(hex: 0xFF6B70).opacity(0.16), fg: Color(hex: 0xFF8A8E)) { store.abortPaused(p) }
+                bpButton("Continue", fill: Theme.accent, fg: Theme.onAccent) { store.resumePaused(p, edit: nil) }
+                bpButton("Edit", fill: Theme.Island.chip, fg: Theme.Island.text) { island.showMainWindow() }
+                bpButton("Abort", fill: Theme.s5xx.tint, fg: Theme.Island.abort) { store.abortPaused(p) }
             }
         }
     }
@@ -569,9 +577,9 @@ struct IslandChip: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 11.5, weight: .semibold))
-            .foregroundStyle(danger ? Theme.s5xx : (on ? Color.black : Theme.fg))
+            .foregroundStyle(danger ? Theme.s5xx : (on ? Theme.onAccent : Theme.fg))
             .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(Capsule().fill(danger ? Theme.s5xx.opacity(0.16) : (on ? Theme.accent : Color.white.opacity(0.1))))
+            .background(Capsule().fill(danger ? Theme.s5xx.tint : (on ? Theme.accent : Theme.Island.chip)))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }

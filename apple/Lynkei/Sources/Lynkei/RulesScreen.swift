@@ -33,7 +33,7 @@ struct RulesScreen: View {
             HStack(spacing: 0) {
                 list
                     .frame(width: 260)
-                    .background(Theme.panel)
+                    .background(Theme.sidebar)
                     .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
                 if showYAML {
                     yamlEditor.frame(maxWidth: .infinity)
@@ -41,7 +41,7 @@ struct RulesScreen: View {
                     editor.frame(maxWidth: .infinity)
                     preview
                         .frame(width: 380)
-                        .background(Theme.panel)
+                        .background(Theme.inspector)
                         .overlay(alignment: .leading) { Rectangle().fill(Theme.line).frame(width: 1) }
                 }
             }
@@ -77,7 +77,7 @@ struct RulesScreen: View {
                                 }
                                 .padding(.horizontal, 8).padding(.vertical, 7)
                                 .background(RoundedRectangle(cornerRadius: 7).fill(on ? Theme.selection : .clear))
-                                .overlay(alignment: .leading) { if on { Rectangle().fill(Theme.accent).frame(width: 2) } }
+                                .overlay(alignment: .leading) { if on { SelectionBar() } }
                                 .contentShape(Rectangle())
                                 .onTapGesture { select(r.id) }
                             }
@@ -185,7 +185,7 @@ struct RulesScreen: View {
                     Button("Duplicate") { saveRewrite(asCopy: true) }
                         .buttonStyle(.plain).font(.system(size: 13, weight: .medium))
                         .padding(.horizontal, 14).frame(height: 34)
-                        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised))
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised).cardShadow())
                         .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.line2))
                     Button("Save & enable") { saveRewrite(asCopy: false) }
                         .buttonStyle(AccentButtonStyle(height: 34))
@@ -205,7 +205,7 @@ struct RulesScreen: View {
                 .frame(width: width)
         }
         .padding(.horizontal, 10).frame(height: 32)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
     }
 
@@ -222,7 +222,7 @@ struct RulesScreen: View {
                     Text(r.summary)
                         .font(.system(size: 12, weight: .medium, design: .monospaced))
                         .padding(.horizontal, 10).frame(height: 32)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
                 }
                 .card(padding: 18).frame(maxWidth: .infinity, alignment: .leading)
@@ -293,7 +293,7 @@ struct RulesScreen: View {
                             .font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+                    .well(8)
                 }
                 Text("Diff on latest match").font(.system(size: 13, weight: .semibold)).padding(.top, 6)
                 diff(for: hits.last)
@@ -315,11 +315,11 @@ struct RulesScreen: View {
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12).padding(.vertical, 3)
-                    .background((l.kind < 0 ? Theme.s5xx : l.kind > 0 ? Theme.s2xx : Color.clear).opacity(0.12))
+                    .background(l.kind < 0 ? Theme.s5xx.wash : l.kind > 0 ? Theme.s2xx.wash : .clear)
             }
         }
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
     }
 
@@ -361,7 +361,7 @@ struct RulesScreen: View {
                 .font(Theme.mono)
                 .scrollContentBackground(.hidden)
                 .padding(8)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised).cardShadow())
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line2))
             ForEach(problems, id: \.self) { Text($0).font(.system(size: 12)).foregroundStyle(Theme.s5xx) }
             HStack {
@@ -448,7 +448,7 @@ private struct ActionRow: View {
                 .buttonStyle(.plain).help("Remove")
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
     }
 
@@ -459,7 +459,7 @@ private struct ActionRow: View {
             .foregroundStyle(color)
             .padding(.horizontal, 9).padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 7).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.line))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.fieldLine))
             .frame(maxWidth: .infinity)
     }
 }

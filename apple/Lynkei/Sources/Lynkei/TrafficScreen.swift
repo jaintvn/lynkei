@@ -14,7 +14,6 @@ struct TrafficScreen: View {
     @State private var methodFilter: String?
     @State private var typeFilter: String?
     @State private var versionFilter: String?
-    @State private var deviceFilter: String?
     @State private var simulators: [BootedSimulator] = []
     @State private var simMessage: String?
     @AppStorage("sidebarWidth") private var sidebarWidth = 220.0
@@ -35,7 +34,7 @@ struct TrafficScreen: View {
                 HStack(spacing: 0) {
                     TrafficSidebar()
                         .frame(width: side)
-                        .background(Theme.panel)
+                        .background(Theme.sidebar)
                         .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
                         .overlay(alignment: .trailing) {
                             PaneDivider(width: $sidebarWidth, range: 160...sideMax, grows: .right)
@@ -43,10 +42,11 @@ struct TrafficScreen: View {
                     center
                         .environment(\.trafficColumns, TrafficColumns(centerWidth: centerWidth))
                         .frame(width: max(centerWidth, 0), alignment: .leading)
+                        .background(Theme.canvas)
                         .clipped()
                     InspectorView(tx: store.selected)
                         .frame(width: insp)
-                        .background(Theme.panel)
+                        .background(Theme.inspector)
                         .overlay(alignment: .leading) { Rectangle().fill(Theme.line).frame(width: 1) }
                         .overlay(alignment: .leading) {
                             PaneDivider(width: $inspectorWidth, range: 320...inspMax, grows: .left)
@@ -66,13 +66,13 @@ struct TrafficScreen: View {
 
             Button(action: { store.isRunning ? store.stop() : store.start() }) {
                 HStack(spacing: 6) {
-                    Circle().fill(store.isRunning ? Theme.s5xx : Theme.faint).frame(width: 8, height: 8)
+                    Circle().fill(store.isRunning ? Theme.s5xx.solid : Theme.faint).frame(width: 8, height: 8)
                     Text(store.isRunning ? "Recording" : "Paused")
                 }
                 .font(.system(size: 12.5))
                 .padding(.horizontal, 10)
                 .frame(height: 30)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
+                .buttonFace()
             }
             .buttonStyle(.plain)
             .fixedSize()
@@ -91,8 +91,9 @@ struct TrafficScreen: View {
             .padding(.horizontal, 10)
             .frame(minWidth: 120, maxWidth: .infinity)
             .frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised))
+            .background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(store.searchError == nil ? Theme.line2 : Theme.s5xx))
+            .ring(Theme.invalidRing, radius: 9, on: store.searchError != nil)
             .help(store.searchError ?? "Filter language: app: client: host: path: method: status: header:name=value body: duration: size:")
 
             if scenarios.recordingSince != nil { RecordingBar().fixedSize() }
@@ -105,7 +106,7 @@ struct TrafficScreen: View {
                 HStack(spacing: 5) { Image(systemName: "trash").font(.system(size: 11)); Text("Clear") }
                     .font(.system(size: 12.5, weight: .medium))
                     .padding(.horizontal, 10).frame(height: 30)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
+                    .buttonFace()
             }
             .buttonStyle(.plain).fixedSize()
             .help("Remove all captured calls from the list")
@@ -119,8 +120,14 @@ struct TrafficScreen: View {
         let live = ds.devices.filter { ds.isConnected($0) }
         return Menu {
             if ds.devices.isEmpty { Text("No simulators or phones found") }
+            if !ds.devices.isEmpty {
+                Button("\(store.deviceFilter == nil ? "✓ " : "")Show all devices") { store.deviceFilter = nil }
+            }
             ForEach(ds.devices, id: \.id) { d in
-                Text("\(ds.isConnected(d) ? "● " : "○ ")\(d.name) — \(d.os)")
+                let name = Analytics.label(for: d)
+                Button("\(store.deviceFilter == name ? "✓ " : "")\(ds.isConnected(d) ? "● " : "○ ")\(name) — \(d.os)") {
+                    store.deviceFilter = store.deviceFilter == name ? nil : name
+                }
             }
             Divider()
             Button("Connect device…") { sheets.showConnect = true }
@@ -134,8 +141,8 @@ struct TrafficScreen: View {
             Button("Refresh") { simulators = Simulators.booted(); Task { await ds.refresh() } }
         } label: {
             HStack(spacing: 8) {
-                Circle().fill(live.isEmpty ? Theme.faint : Theme.s2xx).frame(width: 7, height: 7)
-                    .shadow(color: live.isEmpty ? .clear : Theme.s2xx.opacity(0.4), radius: 3)
+                Circle().fill(live.isEmpty ? Theme.faint : Theme.s2xx.solid).frame(width: 7, height: 7)
+                    .shadow(color: live.isEmpty ? .clear : Theme.glow(0x3DD68C, 0.4), radius: 3)
                 Text(live.isEmpty ? "No devices" : "\(live.count) device\(live.count == 1 ? "" : "s")").fontWeight(.medium)
                 if !live.isEmpty {
                     Text(live.prefix(2).map(\.name).joined(separator: " · ")).foregroundStyle(Theme.muted).lineLimit(1)
@@ -145,7 +152,7 @@ struct TrafficScreen: View {
             .font(.system(size: 12.5))
             .padding(.horizontal, 10)
             .frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
@@ -176,8 +183,8 @@ struct TrafficScreen: View {
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.line))
+        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.tray))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.trayLine))
         .fixedSize()
     }
 
@@ -189,14 +196,14 @@ struct TrafficScreen: View {
 
     private func toolLabel(_ label: String, on: Bool, dot: Color) -> some View {
         HStack(spacing: 6) {
-            Circle().fill(on ? dot : Theme.line2).frame(width: 6, height: 6)
+            Circle().fill(on ? dot.solid : Theme.idleDot).frame(width: 6, height: 6)
             Text(label)
         }
         .font(.system(size: 12, weight: .medium))
         .foregroundStyle(on ? Theme.fg : Theme.muted)
         .padding(.horizontal, 9)
         .frame(height: 26)
-        .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.panel : .clear))
+        .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.pill : .clear).shadow(color: on ? Theme.lift : .clear, radius: 1, y: 1))
         .contentShape(Rectangle())
     }
 
@@ -224,7 +231,7 @@ struct TrafficScreen: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.muted)
                 .frame(width: 30, height: 30)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
@@ -281,7 +288,7 @@ struct TrafficScreen: View {
     }
 
     private var rows: [FfiTransaction] {
-        let key = "rows|\(store.search)|\(store.source ?? "")|\(store.appFilter ?? "")|\(store.deviceFilter ?? "")|\(store.endpointFilter ?? "")|\(store.focusMode)|\(statusFilter)|\(methodFilter ?? "")|\(typeFilter ?? "")|\(versionFilter ?? "")|\(deviceFilter ?? "")"
+        let key = "rows|\(store.search)|\(store.source ?? "")|\(store.appFilter ?? "")|\(store.deviceFilter ?? "")|\(store.endpointFilter ?? "")|\(store.focusMode)|\(statusFilter)|\(methodFilter ?? "")|\(typeFilter ?? "")|\(versionFilter ?? "")"
         return store.memo(key) { filteredRows() }
     }
 
@@ -292,7 +299,6 @@ struct TrafficScreen: View {
             if let m = methodFilter, t.method != m { return false }
             if let ty = typeFilter, Analytics.typeBadge(t) != ty { return false }
             if let v = versionFilter, Analytics.apiVersion(t.path) != v { return false }
-            if let d = deviceFilter, Analytics.deviceLabel(t) != d { return false }
             return true
         }
     }
@@ -394,7 +400,7 @@ struct TrafficScreen: View {
                 ],
                 methods: Array(Set(list.map(\.method))).sorted(),
                 types: Array(Set(list.map(Analytics.typeBadge))).filter { !$0.isEmpty }.sorted(),
-                devices: Array(Set(list.map(Analytics.deviceLabel))).sorted(),
+                devices: Array(Set(store.transactions.map(Analytics.deviceLabel))).sorted(),
                 versions: Array(Set(list.compactMap { Analytics.apiVersion($0.path) })).sorted())
         }
         let counts = stats.counts
@@ -407,13 +413,14 @@ struct TrafficScreen: View {
                 let on = statusFilter == id
                 Button { statusFilter = id } label: {
                     HStack(spacing: 6) {
-                        Circle().fill(dot).frame(width: 6, height: 6)
+                        Circle().fill(dot.solid).frame(width: 6, height: 6)
                         Text(label)
                         Text("\(counts[id] ?? 0)").font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.muted)
                     }
                     .font(.system(size: 12, weight: .medium))
                     .padding(.horizontal, 10)
                     .frame(height: 26)
+                    .foregroundStyle(on ? Theme.selectedText : Theme.fg)
                     .background(Capsule().fill(on ? Theme.selection : .clear))
                     .overlay(Capsule().stroke(on ? Theme.accent : Theme.line2))
                 }
@@ -421,7 +428,7 @@ struct TrafficScreen: View {
             }
             facet("Method", value: methodFilter, options: stats.methods) { methodFilter = $0 }
             facet("Type", value: typeFilter, options: stats.types) { typeFilter = $0 }
-            facet("Device", value: deviceFilter, options: stats.devices) { deviceFilter = $0 }
+            facet("Device", value: store.deviceFilter, options: stats.devices) { store.deviceFilter = $0 }
             facet("API version", value: versionFilter, options: stats.versions) { versionFilter = $0 }
             if let key = store.endpointFilter {
                 Button { store.endpointFilter = nil } label: {
@@ -430,10 +437,25 @@ struct TrafficScreen: View {
                         Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
                     }
                     .padding(.horizontal, 9).frame(height: 26)
+                    .foregroundStyle(Theme.selectedText)
                     .background(Capsule().fill(Theme.selection))
                     .overlay(Capsule().stroke(Theme.accent))
                 }
                 .buttonStyle(.plain).help("Showing one endpoint. Click to show all calls.")
+            }
+            if let group = store.activeGroup {
+                Button { store.focusedGroup = nil } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "folder.fill").font(.system(size: 10))
+                        Text("Group: \(group.name)").font(.system(size: 12)).lineLimit(1)
+                        Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+                    }
+                    .padding(.horizontal, 9).frame(height: 26)
+                    .foregroundStyle(Theme.selectedText)
+                    .background(Capsule().fill(Theme.selection))
+                    .overlay(Capsule().stroke(Theme.accent))
+                }
+                .buttonStyle(.plain).help("Showing one group of favourites. Click to show all calls.")
             }
             viewSwitch
         }
@@ -454,7 +476,7 @@ struct TrafficScreen: View {
                     Text("\(name): \(value)")
                     Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
                 }
-                .font(.system(size: 12)).foregroundStyle(Theme.fg)
+                .font(.system(size: 12)).foregroundStyle(Theme.selectedText)
                 .padding(.horizontal, 9).frame(height: 26)
                 .background(Capsule().fill(Theme.selection))
                 .overlay(Capsule().stroke(Theme.accent))
@@ -484,7 +506,7 @@ struct TrafficScreen: View {
         .foregroundStyle(Theme.faint)
         .padding(.horizontal, 14)
         .frame(height: 30)
-        .background(Theme.bg)
+        .background(Theme.tableHead)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 
@@ -508,10 +530,10 @@ struct TrafficScreen: View {
             }
             let failing = totals.failing
             if failing > 0 {
-                Text("\(Text("●").foregroundStyle(Theme.s5xx)) \(failing) failing")
+                Text("\(Text("●").foregroundStyle(Theme.s5xx.solid)) \(failing) failing")
             }
             Text(formatBytes(totals.bytes))
-            if let simMessage { Text(simMessage).foregroundStyle(Theme.accent) }
+            if let simMessage { Text(simMessage).foregroundStyle(Theme.link) }
             if let m = store.ruleMessage { Text(m).foregroundStyle(Theme.s5xx).lineLimit(1) }
             if let err = store.errorMessage { Text(err).foregroundStyle(Theme.s5xx).lineLimit(1) }
             Spacer()
@@ -521,7 +543,7 @@ struct TrafficScreen: View {
         .foregroundStyle(Theme.muted)
         .padding(.horizontal, 14)
         .frame(height: 28)
-        .background(Theme.panel)
+        .background(Theme.footer)
         .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 }
@@ -585,9 +607,9 @@ struct TrafficRow: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 32)
-        .background(selected ? Theme.selection : (isError ? Theme.s5xx.opacity(0.05) : .clear))
-        .overlay(alignment: .leading) { if selected { Rectangle().fill(Theme.accent).frame(width: 2) } }
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+        .background(selected ? Theme.selection : (isError ? Theme.failedRow : .clear))
+        .overlay(alignment: .leading) { if selected { SelectionBar() } }
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.rowLine).frame(height: 1) }
     }
 
     private var isError: Bool { tx.state == .failed || (tx.status ?? 0) >= 500 }
@@ -618,7 +640,7 @@ struct TrafficSidebar: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     devices
-                    favourites
+                    FavouritesSection()
                     apps
                     domains(hosts)
                     rules
@@ -632,46 +654,76 @@ struct TrafficSidebar: View {
         }
     }
 
+    /// Devices Lynkei can see plus any that sent calls (this Mac, phones on Wi-Fi). Click one to
+    /// list only its calls; click it again for all of them.
     private var devices: some View {
         let ds = store.deviceStore()
-        return VStack(alignment: .leading, spacing: 2) {
-            SectionLabel("Devices").padding(.leading, 8).padding(.bottom, 6)
-            if ds.devices.isEmpty {
+        let listed = Set(ds.devices.map { Analytics.label(for: $0) })
+        let others = store.memo("sidebarDevices|\(listed.sorted().joined(separator: ","))") {
+            Array(Set(store.transactions.map(Analytics.deviceLabel)).subtracting(listed)).sorted()
+        }
+        return SidebarSection(title: "Devices") {
+            if ds.devices.isEmpty && others.isEmpty {
                 Button { sheets.showConnect = true } label: {
-                    Text("Connect a device…").font(.system(size: 12)).foregroundStyle(Theme.accent)
+                    Text("Connect a device…").font(.system(size: 12)).foregroundStyle(Theme.link)
                         .padding(.horizontal, 8).padding(.vertical, 6)
                 }
                 .buttonStyle(.plain)
+            } else {
+                deviceRow("All devices", detail: nil, platform: nil, dot: nil, selected: store.deviceFilter == nil) { store.deviceFilter = nil }
             }
             ForEach(ds.devices, id: \.id) { d in
+                let name = Analytics.label(for: d)
                 let on = ds.isConnected(d)
-                Button { sheets.showConnect = true } label: {
-                    HStack(spacing: 9) {
-                        PlatformIcon(platform: d.kind.hasPrefix("ios") ? .ios : .android, size: 14, color: on ? Theme.fg : Theme.muted)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(d.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                            Text(on ? "\(d.os) · ready" : "\(d.os) · not connected")
-                                .font(.system(size: 11)).foregroundStyle(on ? Theme.muted : Theme.s4xx).lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        Circle().fill(on ? Theme.s2xx : Theme.s4xx).frame(width: 7, height: 7)
-                    }
-                    .padding(.horizontal, 8).padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(on ? Theme.selection : .clear))
-                    .contentShape(Rectangle())
+                let stale = on && d.needsSetupAgain
+                let selected = store.deviceFilter == name
+                deviceRow(name, detail: stale ? "\(d.os) · set up again" : on ? "\(d.os) · ready" : "\(d.os) · not connected",
+                          platform: d.kind.hasPrefix("ios") ? .ios : .android, dot: on && !stale ? Theme.s2xx : Theme.s4xx, selected: selected) {
+                    // A device that still needs connecting opens the Connect screen instead.
+                    if !on || stale { sheets.showConnect = true } else { store.deviceFilter = selected ? nil : name }
                 }
-                .buttonStyle(.plain)
+                .contextMenu {
+                    Button(selected ? "Show all devices" : "Show only this device") { store.deviceFilter = selected ? nil : name }
+                    Button("Open Connect…") { sheets.showConnect = true }
+                }
+            }
+            ForEach(others, id: \.self) { name in
+                let selected = store.deviceFilter == name
+                deviceRow(name, detail: nil, platform: Analytics.platform(ofDevice: name), dot: nil, selected: selected) {
+                    store.deviceFilter = selected ? nil : name
+                }
             }
         }
+    }
+
+    private func deviceRow(_ name: String, detail: String?, platform: Analytics.Platform?, dot: Color?, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 9) {
+                if let platform {
+                    PlatformIcon(platform: platform, size: 14, color: Theme.fg)
+                } else {
+                    Image(systemName: "square.grid.2x2").font(.system(size: 11)).foregroundStyle(Theme.muted).frame(width: 14)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(name).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                    if let detail {
+                        Text(detail).font(.system(size: 11)).foregroundStyle(dot == Theme.s4xx ? Theme.s4xx : Theme.muted).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                if let dot { Circle().fill(dot.solid).frame(width: 7, height: 7) }
+            }
+            .padding(.horizontal, 8).padding(.vertical, detail == nil ? 4 : 6)
+            .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Theme.selection : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func appRow(_ name: String, count: Int?) -> some View {
         let on = store.appFilter == name
         return HStack(spacing: 9) {
-            Text(String(name.prefix(1)).uppercased())
-                .font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 18, height: 18)
-                .background(RoundedRectangle(cornerRadius: 5).fill(LinearGradient(colors: [Color(hex: 0xFF8A5B), Color(hex: 0xFF5277)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+            AppTile(name: name)
             Text(name).font(.system(size: 13)).lineLimit(1)
             Spacer(minLength: 0)
             if let count { Text("\(count)").font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.muted) }
@@ -680,53 +732,15 @@ struct TrafficSidebar: View {
         .padding(.horizontal, 8).padding(.vertical, 4)
         .background(RoundedRectangle(cornerRadius: 7).fill(on ? Theme.selection : .clear))
         .contentShape(Rectangle())
-        .onTapGesture { store.appFilter = on ? nil : name }
-    }
-
-    /// Favourite apps and endpoints, always on top.
-    @ViewBuilder private var favourites: some View {
-        if store.hasFavourites {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
-                    Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(Theme.s4xx)
-                    SectionLabel("Favourites")
-                }
-                .padding(.leading, 8).padding(.bottom, 6)
-                ForEach(store.favApps.sorted(), id: \.self) { appRow($0, count: nil) }
-                ForEach(store.favHosts.sorted(), id: \.self) { host in
-                    HStack(spacing: 6) {
-                        Image(systemName: "globe").font(.system(size: 10)).foregroundStyle(Theme.muted).frame(width: 14)
-                        Text(host).font(.system(size: 12.5)).lineLimit(1)
-                        Spacer(minLength: 0)
-                        StarButton(on: true) { store.toggleFavHost(host) }
-                    }
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(store.search == "host:\(host)" ? Theme.selection : .clear))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.showHost(host) }
-                }
-                ForEach(store.favEndpoints.sorted(), id: \.self) { key in
-                    HStack(spacing: 6) {
-                        let parts = key.split(separator: " ", maxSplits: 1).map(String.init)
-                        Text(parts.first ?? "").font(.system(size: 10.5, weight: .semibold, design: .monospaced)).foregroundStyle(methodColor(parts.first ?? ""))
-                        Text(parts.count > 1 ? parts[1] : key).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(Theme.muted)
-                            .lineLimit(1).truncationMode(.middle)
-                        Spacer(minLength: 0)
-                        StarButton(on: true) { store.toggleFavEndpoint(key) }
-                    }
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(store.endpointFilter == key ? Theme.selection : .clear))
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.showEndpoint(key) }
-                }
-            }
+        .onTapGesture {
+            if !on { store.leaveGroupUnlessItContains { Analytics.appName($0) == name } }
+            store.appFilter = on ? nil : name
         }
     }
 
     private var apps: some View {
         let list = store.processesSeen.sorted { (store.favApps.contains($0.name) ? 0 : 1, -$0.count) < (store.favApps.contains($1.name) ? 0 : 1, -$1.count) }
-        return VStack(alignment: .leading, spacing: 2) {
-            SectionLabel("Apps").padding(.leading, 8).padding(.bottom, 6)
+        return SidebarSection(title: "Apps") {
             if list.isEmpty {
                 Text("Apps show up as they make requests").font(.system(size: 12)).foregroundStyle(Theme.faint).padding(.horizontal, 8)
             }
@@ -763,15 +777,14 @@ struct TrafficSidebar: View {
     private func domains(_ all: [HostRow]) -> some View {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let hosts = q.isEmpty ? all : all.filter { $0.host.lowercased().contains(q) || $0.paths.contains { $0.path.lowercased().contains(q) } }
-        return VStack(alignment: .leading, spacing: 1) {
-            SectionLabel("Domains").padding(.leading, 8).padding(.bottom, 6)
+        return SidebarSection(title: "Domains", spacing: 1) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.system(size: 10)).foregroundStyle(Theme.muted)
                 TextField("Find an endpoint", text: $query).textFieldStyle(.plain).font(.system(size: 12))
             }
             .padding(.horizontal, 8).frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 7).fill(Theme.raised))
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.line))
+            .background(RoundedRectangle(cornerRadius: 7).fill(Theme.raised).cardShadow())
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.fieldLine))
             .padding(.bottom, 4)
             if hosts.isEmpty {
                 Text(all.isEmpty ? "None yet" : "No match").font(.system(size: 12)).foregroundStyle(Theme.faint).padding(.horizontal, 8)
@@ -797,7 +810,7 @@ struct TrafficSidebar: View {
                     let shown = h.paths.filter { q.isEmpty || h.host.lowercased().contains(q) || $0.path.lowercased().contains(q) }
                     ForEach(shown.prefix(q.isEmpty ? 6 : 20), id: \.key) { p in
                         HStack(spacing: 6) {
-                            Circle().fill(p.color).frame(width: 5, height: 5)
+                            Circle().fill(p.color.solid).frame(width: 5, height: 5)
                             Text(p.method).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(methodColor(p.method))
                             Text(p.path).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(Theme.muted).lineLimit(1)
                             Spacer(minLength: 0)
@@ -814,8 +827,7 @@ struct TrafficSidebar: View {
     }
 
     private var rules: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SectionLabel("Rules").padding(.leading, 8).padding(.bottom, 4)
+        SidebarSection(title: "Rules", spacing: 4) {
             if store.rules.isEmpty {
                 Text("Right-click a call to add one").font(.system(size: 12)).foregroundStyle(Theme.faint).padding(.horizontal, 8)
             }
@@ -832,6 +844,31 @@ struct TrafficSidebar: View {
                 .padding(.horizontal, 8).padding(.vertical, 5)
             }
         }
+    }
+}
+
+/// The letter that stands for an app: the sunset gradient in dark, a pastel per app in light.
+private struct AppTile: View {
+    let name: String
+    @Environment(\.colorScheme) private var scheme
+    private static let pastels: [(UInt32, UInt32)] = [
+        (0xDDE0FD, 0x3640C2), (0xD9EEFB, 0x0B5A85), (0xDFF5E9, 0x0B6B45), (0xFFEBDB, 0xA84300), (0xF7E7FA, 0x8B2497),
+    ]
+
+    var body: some View {
+        // Added up rather than hashed, so an app keeps its colour between launches.
+        let (fill, ink) = Self.pastels[name.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Self.pastels.count]
+        Text(String(name.prefix(1)).uppercased())
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(scheme == .dark ? .white : Color(hex: ink))
+            .frame(width: 18, height: 18)
+            .background {
+                if scheme == .dark {
+                    RoundedRectangle(cornerRadius: 5).fill(LinearGradient(colors: [Color(hex: 0xFF8A5B), Color(hex: 0xFF5277)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                } else {
+                    RoundedRectangle(cornerRadius: 5).fill(Color(hex: fill))
+                }
+            }
     }
 }
 
@@ -868,7 +905,7 @@ struct GroupHeader: View {
                     .font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted).frame(width: 10)
                 Text("×\(calls.count)")
                     .font(.system(size: 10.5, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.link)
                     .padding(.horizontal, 6).padding(.vertical, 1)
                     .background(Capsule().fill(Theme.selection))
                 Text(first.state == .tunneled ? "\(first.host):\(first.port)" : Analytics.foldPath(first.path))
@@ -898,8 +935,8 @@ struct GroupHeader: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 32)
-        .background(Theme.raised.opacity(0.5))
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+        .background(Theme.groupRow)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.rowLine).frame(height: 1) }
     }
 }
 

@@ -16,9 +16,9 @@ struct GraphQLTab: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Text(op.kind.uppercased())
-                            .font(.system(size: 10, weight: .bold)).foregroundStyle(op.kind == "mutation" ? Theme.s4xx : Theme.accent)
+                            .font(.system(size: 10, weight: .bold)).foregroundStyle(op.kind == "mutation" ? Theme.s4xx : Theme.link)
                             .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 4).fill((op.kind == "mutation" ? Theme.s4xx : Theme.accent).opacity(0.14)))
+                            .background(RoundedRectangle(cornerRadius: 4).fill((op.kind == "mutation" ? Theme.s4xx : Theme.link).tint))
                         Text(op.name ?? "anonymous").font(.system(size: 14, weight: .semibold, design: .monospaced))
                     }
                     if let q = op.query { block("Query", q) }
@@ -37,7 +37,7 @@ struct GraphQLTab: View {
                 .font(.system(size: 11.5, design: .monospaced)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+                .well(8)
         }
     }
 }

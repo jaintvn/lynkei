@@ -108,6 +108,14 @@ pub struct Device {
     /// have its proxy switched off (and on again) without disconnecting.
     #[serde(default)]
     pub proxy_on: bool,
+    /// Android: the tunnel back to this Mac is gone (the device or adb restarted), so apps on the
+    /// device cannot reach anything until it is set up again.
+    #[serde(default)]
+    pub tunnel_lost: bool,
+    /// Android: why the certificate Lynkei installed for all apps is no longer good (missing, or
+    /// not the one Lynkei uses now). `None` when it is fine or cannot be checked.
+    #[serde(default)]
+    pub certificate_problem: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -307,6 +315,24 @@ impl DeviceManager {
                     .unwrap_or(false),
                 Some(_) => true,
             };
+            // A restart of the device or of adb drops the tunnel and the certificate but leaves the
+            // proxy setting behind, so check both instead of trusting what happened at connect.
+            if let Some((port, _, checklist)) = entry
+                && d.kind != Kind::IosSimulator
+                && !paused.contains(&d.id)
+            {
+                let tunnel = format!("tcp:{port}");
+                d.tunnel_lost = matches!(
+                    self.adb(&d.id, &["reverse", "--list"]),
+                    Ok(o) if o.ok && !o.stdout.contains(&tunnel)
+                );
+                if d.tunnel_lost {
+                    d.proxy_on = false;
+                }
+                if matches!(checklist.certificate, StepState::Done(_)) {
+                    d.certificate_problem = self.system_ca_problem(&d.id);
+                }
+            }
         }
         out
     }
@@ -562,34 +588,65 @@ impl DeviceManager {
         }
     }
 
+    /// The file name Android's system store uses for our CA.
+    fn android_ca_name(&self) -> Option<String> {
+        let o = self
+            .runner
+            .run(
+                "/usr/bin/openssl",
+                &[
+                    "x509",
+                    "-in",
+                    &self.ca_path.to_string_lossy(),
+                    "-subject_hash_old",
+                    "-noout",
+                ],
+            )
+            .ok()?;
+        let hash = o.stdout.trim();
+        (o.ok && !hash.is_empty()).then(|| format!("{hash}.0"))
+    }
+
+    /// Whether the certificate in the device's system store is still the one Lynkei signs with.
+    /// The name alone is not enough: a newer CA for the same Mac gets the same file name.
+    fn system_ca_problem(&self, id: &str) -> Option<String> {
+        let ours = pem_body(&std::fs::read_to_string(&self.ca_path).ok()?)?;
+        let path = format!("/system/etc/security/cacerts/{}", self.android_ca_name()?);
+        let o = self.adb(id, &["shell", "cat", &path]).ok()?;
+        if o.ok {
+            (pem_body(&o.stdout) != Some(ours)).then(|| {
+                "Certificate mismatch: the one on this device is not the one Lynkei uses now."
+                    .to_string()
+            })
+        } else {
+            // Any other failure (device offline, adb busy) says nothing about the certificate.
+            format!("{}{}", o.stdout, o.stderr)
+                .contains("No such file")
+                .then(|| {
+                    "The certificate is no longer on this device (it restarted or was wiped)."
+                        .to_string()
+                })
+        }
+    }
+
     fn install_android_ca(&self, d: &Device) -> StepState {
-        let hash = match self.runner.run(
-            "/usr/bin/openssl",
-            &[
-                "x509",
-                "-in",
-                &self.ca_path.to_string_lossy(),
-                "-subject_hash_old",
-                "-noout",
-            ],
-        ) {
-            Ok(o) if o.ok && !o.stdout.trim().is_empty() => o.stdout.trim().to_string(),
-            _ => {
-                return StepState::Failed(
-                    "could not compute the certificate hash (openssl)".into(),
-                );
-            }
+        let Some(name) = self.android_ca_name() else {
+            return StepState::Failed("could not compute the certificate hash (openssl)".into());
         };
-        let name = format!("{hash}.0");
-        // Already in the system store (from an earlier connect)?
+        // Already in the system store (from an earlier connect), and the same certificate?
+        let ours = std::fs::read_to_string(&self.ca_path)
+            .ok()
+            .and_then(|t| pem_body(&t));
         if let Ok(o) = self.adb(
             &d.id,
             &[
                 "shell",
-                "ls",
+                "cat",
                 &format!("/system/etc/security/cacerts/{name}"),
             ],
         ) && o.ok
+            && ours.is_some()
+            && pem_body(&o.stdout) == ours
         {
             return StepState::Done("Lynkei CA is in the system certificate store".into());
         }
@@ -668,6 +725,18 @@ impl DeviceManager {
     }
 }
 
+/// The base64 of the first certificate in a PEM file, without line breaks.
+fn pem_body(text: &str) -> Option<String> {
+    let body: String = text
+        .lines()
+        .map(str::trim)
+        .skip_while(|l| !l.starts_with("-----BEGIN CERTIFICATE"))
+        .skip(1)
+        .take_while(|l| !l.starts_with("-----END"))
+        .collect();
+    (!body.is_empty()).then_some(body)
+}
+
 fn first_line(s: &str) -> String {
     s.lines()
         .map(str::trim)
@@ -703,6 +772,8 @@ pub fn parse_simctl(json: &str) -> Vec<Device> {
                     os: os.clone(),
                     connected: false,
                     proxy_on: false,
+                    tunnel_lost: false,
+                    certificate_problem: None,
                 });
             }
         }
@@ -738,6 +809,8 @@ pub fn parse_adb_devices(text: &str) -> Vec<Device> {
                 os: "Android".into(),
                 connected: false,
                 proxy_on: false,
+                tunnel_lost: false,
+                certificate_problem: None,
             })
         })
         .collect()
@@ -930,7 +1003,7 @@ mod tests {
             ("getprop ro.build.version.release", ok("15\n")),
             ("subject_hash_old", ok("eadedf90\n")),
             (
-                "ls /system/etc/security/cacerts/eadedf90.0",
+                "cat /system/etc/security/cacerts/eadedf90.0",
                 fail("No such file"),
             ),
             (
@@ -973,6 +1046,7 @@ mod tests {
             ("getprop ro.build.version.release", ok("15\n")),
             ("subject_hash_old", ok("eadedf90\n")),
             ("settings get global http_proxy", ok("127.0.0.1:8888\n")),
+            ("reverse --list", ok("host-1 tcp:8888 tcp:8888\n")),
         ]);
         let m = DeviceManager::new(
             fake.clone(),
@@ -1082,7 +1156,7 @@ mod tests {
             ("devices -l", ok(ADB)),
             ("subject_hash_old", ok("eadedf90\n")),
             (
-                "ls /system/etc/security/cacerts/eadedf90.0",
+                "cat /system/etc/security/cacerts/eadedf90.0",
                 fail("No such file"),
             ),
             (" root", ok("restarting adbd as root\n")),
@@ -1189,5 +1263,53 @@ mod tests {
             wifi_setup_url(fake.as_ref(), 8888),
             "http://Jayanths-MacBook-Pro-2.local:8888/setup"
         );
+    }
+
+    const CA: &str = "-----BEGIN CERTIFICATE-----\nTkVXQ0E=\n-----END CERTIFICATE-----\n";
+
+    /// Connects a rootable emulator, then answers as if it has since changed.
+    fn health_after_connect(stored: Output, tunnels: &str) -> Device {
+        let dir = std::env::temp_dir().join(format!(
+            "lynkei-health-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ca = dir.join("ca.pem");
+        std::fs::write(&ca, CA).unwrap();
+        let fake = Fake::new(vec![
+            ("devices -l", ok(ADB)),
+            ("getprop ro.build.version.release", ok("15\n")),
+            ("subject_hash_old", ok("eadedf90\n")),
+            ("cat /system/etc/security/cacerts/eadedf90.0", stored),
+            ("settings get global http_proxy", ok("127.0.0.1:8888\n")),
+            ("reverse --list", ok(tunnels)),
+        ]);
+        let m = DeviceManager::new(fake, Some("adb".into()), None, &ca);
+        m.connect("emulator-5554", 8888).unwrap();
+        let d = m.list().remove(0);
+        let _ = std::fs::remove_dir_all(&dir);
+        d
+    }
+
+    #[test]
+    fn a_healthy_android_device_has_nothing_to_report() {
+        let d = health_after_connect(ok(CA), "host-1 tcp:8888 tcp:8888\n");
+        assert!(d.proxy_on && !d.tunnel_lost);
+        assert_eq!(d.certificate_problem, None);
+    }
+
+    #[test]
+    fn a_different_certificate_on_the_device_is_a_mismatch() {
+        let other = CA.replace("TkVXQ0E=", "T0xEQ0E=");
+        let d = health_after_connect(ok(&other), "host-1 tcp:8888 tcp:8888\n");
+        assert!(d.certificate_problem.unwrap().contains("mismatch"));
+    }
+
+    #[test]
+    fn a_restarted_emulator_reports_the_lost_tunnel_and_certificate() {
+        let d = health_after_connect(fail("cat: eadedf90.0: No such file or directory"), "");
+        assert!(d.tunnel_lost && !d.proxy_on);
+        assert!(d.certificate_problem.unwrap().contains("no longer"));
     }
 }

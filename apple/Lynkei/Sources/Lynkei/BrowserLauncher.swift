@@ -131,7 +131,7 @@ struct BrowserCard: View {
                 Image(systemName: "globe")
                     .font(.system(size: 18))
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.tile))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("WEB BROWSER").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -158,7 +158,7 @@ struct BrowserCard: View {
                 }
                 HStack(spacing: 8) {
                     Button(busy ? "Opening…" : "Open \(selected?.name ?? "browser")") { launch() }
-                        .buttonStyle(.borderedProminent).disabled(busy || selected == nil)
+                        .buttonStyle(.borderedProminent).tint(Theme.control).disabled(busy || selected == nil)
                     if let b = selected, BrowserLauncher.hasProfile(b) {
                         Button("Reset profile") { reset(b) }
                             .buttonStyle(PillButtonStyle())
@@ -173,7 +173,7 @@ struct BrowserCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }
 

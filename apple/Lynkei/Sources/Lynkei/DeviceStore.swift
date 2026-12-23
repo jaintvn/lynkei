@@ -47,7 +47,9 @@ final class DeviceStore {
         scanning = true
         let (list, url, androidURL) = await Task.detached(priority: .utility) { (engine.listDevices(), engine.wifiSetupUrl(), engine.wifiAndroidUrl()) }.value
         devices = list
-        for d in list where d.kind == "ios_simulator" { Analytics.simulatorNames[d.id] = d.name }
+        // Two devices of the same model are told apart by the end of their id.
+        let sameName = Dictionary(grouping: list, by: \.name).filter { $0.value.count > 1 }
+        for d in list { Analytics.simulatorNames[d.id] = sameName[d.name] == nil ? d.name : "\(d.name) (\(d.id.suffix(4)))" }
         Analytics.devicePlatforms = Dictionary(list.map { ($0.name, $0.kind.hasPrefix("ios") ? Analytics.Platform.ios : .android) }, uniquingKeysWith: { a, _ in a })
         Analytics.androidDevice = list.first { $0.kind.hasPrefix("android") && ($0.connected || results[$0.id] != nil) }?.name
         wifiURL = url

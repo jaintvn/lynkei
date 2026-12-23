@@ -8,10 +8,10 @@ struct LynkeiSwitch: View {
     @Binding var isOn: Bool
     var body: some View {
         Button { isOn.toggle() } label: {
-            Capsule().fill(isOn ? Theme.accent : Theme.line2)
+            Capsule().fill(isOn ? Theme.accent : Theme.off)
                 .frame(width: 30, height: 18)
                 .overlay(alignment: isOn ? .trailing : .leading) {
-                    Circle().fill(Color.white).frame(width: 14, height: 14).padding(2)
+                    Circle().fill(Color.white).frame(width: 14, height: 14).shadow(color: Theme.lift, radius: 1, y: 1).padding(2)
                 }
                 .animation(.easeOut(duration: 0.12), value: isOn)
         }
@@ -39,15 +39,15 @@ struct PillGroup<T: Hashable>: View {
                         .padding(.horizontal, 11)
                         .frame(height: height)
                         .foregroundStyle(on ? Theme.fg : Theme.muted)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.panel : .clear))
+                        .background(RoundedRectangle(cornerRadius: 6).fill(on ? Theme.pill : .clear).shadow(color: on ? Theme.lift : .clear, radius: 1, y: 1))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.line))
+        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.tray))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.trayLine))
     }
 }
 
@@ -68,20 +68,21 @@ extension View {
     func card(padding: CGFloat = 16) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.panel))
+            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.panel).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }
 }
 
 struct AccentButtonStyle: ButtonStyle {
     var height: CGFloat = 28
+    @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Theme.onAccent)
+            .foregroundStyle(enabled ? Theme.onAccent : Theme.onDisabled)
             .padding(.horizontal, 12)
             .frame(height: height)
-            .background(RoundedRectangle(cornerRadius: height > 30 ? 9 : 7).fill(Theme.accent.opacity(configuration.isPressed ? 0.8 : 1)))
+            .background(RoundedRectangle(cornerRadius: height > 30 ? 9 : 7).fill(!enabled ? Theme.disabled : configuration.isPressed ? Theme.accentPressed : Theme.accent))
     }
 }
 
@@ -107,20 +108,31 @@ struct Sparkline: View {
     let values: [Double]
     var color: Color
     var lineWidth: CGFloat = 1.6
+    /// Fills the area under the line.
+    var filled = false
 
     var body: some View {
         GeometryReader { geo in
             let pts = values.isEmpty ? [0, 0] : values
             let mx = pts.max() ?? 1, mn = pts.min() ?? 0
             let span = max(mx - mn, 0.0001)
-            Path { p in
+            let line = Path { p in
                 for (i, v) in pts.enumerated() {
                     let x = geo.size.width * CGFloat(i) / CGFloat(max(pts.count - 1, 1))
                     let y = geo.size.height - 3 - (geo.size.height - 6) * CGFloat((v - mn) / span)
                     i == 0 ? p.move(to: CGPoint(x: x, y: y)) : p.addLine(to: CGPoint(x: x, y: y))
                 }
             }
-            .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+            if filled {
+                Path { p in
+                    p.addPath(line)
+                    p.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
+                    p.addLine(to: CGPoint(x: 0, y: geo.size.height))
+                    p.closeSubpath()
+                }
+                .fill(color.tint.opacity(0.75))
+            }
+            line.stroke(color.solid, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
         }
     }
 }
@@ -133,8 +145,8 @@ struct MeterBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.line)
-                Capsule().fill(color).frame(width: max(height, geo.size.width * min(1, max(0, fraction))))
+                Capsule().fill(Theme.track)
+                Capsule().fill(color.solid).frame(width: max(height, geo.size.width * min(1, max(0, fraction))))
             }
         }
         .frame(height: height)
@@ -156,7 +168,7 @@ enum RuleStyle {
     }
     static func color(_ kind: String) -> Color {
         switch kind {
-        case "rewrite": return Theme.accent
+        case "rewrite": return Theme.link
         case "map local", "map remote": return Theme.s2xx
         case "breakpoint": return Theme.paused
         case "throttle": return Theme.s4xx
@@ -189,17 +201,17 @@ struct RuleLetter: View {
             .font(.system(size: size > 20 ? 10 : 10, weight: .bold))
             .foregroundStyle(c)
             .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size > 20 ? 6 : 5).fill(c.opacity(0.16)))
+            .background(RoundedRectangle(cornerRadius: size > 20 ? 6 : 5).fill(c.tint))
     }
 }
 
-/// Method colour: GET muted, everything else the accent, CONNECT magenta.
+/// Method colour: GET muted, everything else indigo, CONNECT magenta.
 func methodColor(_ m: String) -> Color {
     switch m {
     case "GET": return Theme.muted
     case "CONNECT": return Theme.failed
     case "PUT", "PATCH": return Theme.s4xx
-    default: return Theme.accent
+    default: return Theme.link
     }
 }
 
@@ -245,7 +257,7 @@ struct PlatformIcon: View {
         case .ios: Image(systemName: "apple.logo").font(.system(size: size)).foregroundStyle(color).frame(width: size + 3, height: size + 3)
         case .mac: Image(systemName: "laptopcomputer").font(.system(size: size)).foregroundStyle(color).frame(width: size + 3, height: size + 3)
         case .android:
-            AndroidHead().fill(Color(hex: 0x3DDC84), style: FillStyle(eoFill: true))
+            AndroidHead().fill(Theme.android, style: FillStyle(eoFill: true))
                 .frame(width: size + 1, height: size - 1).frame(width: size + 3, height: size + 3)
         }
     }
@@ -280,13 +292,13 @@ struct FocusToggle: View {
             Button { store.focusMode.toggle() } label: {
                 HStack(spacing: 6) {
                     Image(systemName: store.focusMode ? "star.fill" : "star").font(.system(size: 11))
-                        .foregroundStyle(store.focusMode ? Theme.s4xx : Theme.muted)
+                        .foregroundStyle(store.focusMode ? Theme.s4xx.solid : Theme.muted)
                     Text("Focus").font(.system(size: 12.5, weight: .medium))
-                    Text("\(store.favApps.count + store.favEndpoints.count)")
+                    Text("\(store.favApps.count + store.favEndpoints.count + store.favHosts.count)")
                         .font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.muted)
                 }
                 .padding(.horizontal, 10).frame(height: 30)
-                .background(RoundedRectangle(cornerRadius: 8).fill(store.focusMode ? Theme.selection : .clear))
+                .background(RoundedRectangle(cornerRadius: 8).fill(store.focusMode ? Theme.selection : Theme.button).cardShadow())
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(store.focusMode ? Theme.accent : Theme.line2))
             }
             .buttonStyle(.plain)
@@ -303,7 +315,7 @@ struct StarButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: on ? "star.fill" : "star").font(.system(size: 11))
-                .foregroundStyle(on ? Theme.s4xx : Theme.faint)
+                .foregroundStyle(on ? Theme.s4xx.solid : Theme.faint)
                 .frame(width: 20, height: 20).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -318,7 +330,7 @@ struct EqualColumns: Layout {
 
     private func unit(_ width: CGFloat) -> CGFloat {
         let total = CGFloat(spans.reduce(0, +))
-        let gaps = spacing * CGFloat(max(spans.count - 1, 0))
+        let gaps = spacing * max(total - 1, 0)  // a child that spans two units covers the gap between them
         return (width - gaps) / max(total, 1)
     }
 
@@ -343,5 +355,49 @@ struct EqualColumns: Layout {
             s.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(width: w, height: h))
             x += w + spacing
         }
+    }
+}
+
+/// A sidebar section whose title opens and closes it. What is closed stays closed next launch.
+struct SidebarSection<Content: View, Accessory: View>: View {
+    let title: String
+    var spacing: CGFloat = 2
+    @ViewBuilder var content: Content
+    @ViewBuilder var accessory: Accessory
+    @AppStorage("sidebarCollapsed") private var collapsed = ""
+
+    private var isClosed: Bool { collapsed.split(separator: ",").contains(Substring(title)) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            HStack(spacing: 6) {
+                Button(action: toggle) {
+                    HStack(spacing: 5) {
+                        Image(systemName: isClosed ? "chevron.right" : "chevron.down")
+                            .font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.faint).frame(width: 9)
+                        SectionLabel(title)
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(isClosed ? "Show \(title)" : "Hide \(title)")
+                accessory
+            }
+            .padding(.leading, 6).padding(.trailing, 6).padding(.bottom, isClosed ? 0 : 6)
+            if !isClosed { content }
+        }
+    }
+
+    private func toggle() {
+        var closed = Set(collapsed.split(separator: ",").map(String.init))
+        if closed.remove(title) == nil { closed.insert(title) }
+        collapsed = closed.sorted().joined(separator: ",")
+    }
+}
+
+extension SidebarSection where Accessory == EmptyView {
+    init(title: String, spacing: CGFloat = 2, @ViewBuilder content: () -> Content) {
+        self.init(title: title, spacing: spacing, content: content, accessory: { EmptyView() })
     }
 }

@@ -65,20 +65,23 @@ struct ComposeView: View {
             label("Headers (one per line, Name: value)")
             editor($draft.headers, height: 90)
             label("Body")
-            editor($draft.body, height: 100)
-            if let w = draft.bodyWarning { Text(w).font(.system(size: 11.5)).foregroundStyle(Theme.accent) }
+            JSONEditor(text: $draft.body) {
+                editor($draft.body, height: 220)
+            }
+            .frame(height: draft.body.isEmpty ? 220 : 250)
+            if let w = draft.bodyWarning { Text(w).font(.system(size: 11.5)).foregroundStyle(Theme.link) }
 
             HStack(spacing: 10) {
                 Text("Send").font(.system(size: 12)).foregroundStyle(Theme.muted)
                 TextField("1", text: $times).textFieldStyle(.roundedBorder).frame(width: 52)
                 Text("time(s)").font(.system(size: 12)).foregroundStyle(Theme.muted)
-                Toggle("all at once", isOn: $allAtOnce).toggleStyle(.checkbox).font(.system(size: 12))
+                Toggle("all at once", isOn: $allAtOnce).toggleStyle(.checkbox).tint(Theme.control).font(.system(size: 12))
                 Spacer()
                 if sending { ProgressView().controlSize(.small) }
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Send") { send() }
                     .keyboardShortcut(.return, modifiers: .command)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(Theme.control)
                     .disabled(sending || draft.url.count < 8)
             }
             if let error { Text(error).font(.system(size: 12)).foregroundStyle(Theme.s5xx) }
@@ -99,7 +102,7 @@ struct ComposeView: View {
             .scrollContentBackground(.hidden)
             .padding(6)
             .frame(height: height)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
     }
 
@@ -130,9 +133,13 @@ struct ComposeView: View {
                 if let e = r.error {
                     Text(e).foregroundStyle(Theme.s5xx)
                 } else {
-                    Text("\(r.status)  ·  \(r.bodySize) B  ·  \(r.durationMs) ms").foregroundStyle(Theme.accent)
+                    Text("\(r.status)  ·  \(r.bodySize) B  ·  \(r.durationMs) ms").foregroundStyle(Theme.link)
                     Text(r.headers.map { "\($0.name): \($0.value)" }.joined(separator: "\n")).foregroundStyle(Theme.muted)
-                    Text(r.bodyPreview ?? "(binary body)")
+                    if let body = r.bodyPreview, JSONValue.parse(body) != nil {
+                        JSONTreeView(text: .constant(body), editable: false).frame(height: 240)
+                    } else {
+                        Text(r.bodyPreview ?? "(binary body)")
+                    }
                 }
             }
             .font(Theme.monoSmall)
@@ -141,7 +148,7 @@ struct ComposeView: View {
             .padding(8)
         }
         .frame(height: 170)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+        .well(8)
     }
 
     private func send() {

@@ -33,7 +33,7 @@ struct AndroidWifiCard: View {
                 Image(systemName: "wifi")
                     .font(.system(size: 18))
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.tile))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("ANDROID OVER WI-FI").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -78,7 +78,7 @@ struct AndroidWifiCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
     }
 

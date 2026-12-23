@@ -19,7 +19,7 @@ struct JSONField: Identifiable {
     let json: String
 }
 
-/// A parsed JSON document with helpers to list every field, change one, and print it.
+/// A parsed JSON document with every field listed, for comparing two bodies.
 struct JSONDoc {
     private(set) var root: Any
 
@@ -27,12 +27,6 @@ struct JSONDoc {
         guard let data = text.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed, .mutableContainers]) else { return nil }
         root = obj
-    }
-
-    /// Indented JSON, `"key": value` (keys sorted, as Foundation does not keep their order).
-    var pretty: String {
-        guard let d = try? JSONSerialization.data(withJSONObject: root, options: [.sortedKeys, .withoutEscapingSlashes, .fragmentsAllowed]) else { return "" }
-        return JSONFormat.pretty(String(data: d, encoding: .utf8) ?? "")
     }
 
     static func fragment(_ v: Any) -> String {
@@ -76,36 +70,6 @@ struct JSONDoc {
         }
         walk(root, [])
         return out
-    }
-
-    /// Sets the field at `parts` from what the user typed: a string stays a string; other kinds
-    /// are read as JSON (`12`, `true`, `null`) and fall back to text.
-    mutating func set(_ field: JSONField, to typed: String) {
-        let value: Any
-        if field.kind == .string {
-            value = typed
-        } else if let data = typed.trimmingCharacters(in: .whitespaces).data(using: .utf8),
-                  let parsed = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) {
-            value = parsed
-        } else {
-            value = typed
-        }
-        root = Self.setting(root, field.parts[...], value)
-    }
-
-    private static func setting(_ node: Any, _ parts: ArraySlice<PathPart>, _ value: Any) -> Any {
-        guard let first = parts.first else { return value }
-        let rest = parts.dropFirst()
-        switch first {
-        case .key(let k):
-            var d = (node as? [String: Any]) ?? [:]
-            d[k] = setting(d[k] ?? NSNull(), rest, value)
-            return d
-        case .index(let i):
-            var a = (node as? [Any]) ?? []
-            if i < a.count { a[i] = setting(a[i], rest, value) }
-            return a
-        }
     }
 }
 

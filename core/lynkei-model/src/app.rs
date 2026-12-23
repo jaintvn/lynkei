@@ -13,6 +13,8 @@ pub struct AppIdentity {
     pub name: Option<String>,
     /// "com.acme.shop" (iOS bundle id or Android package).
     pub id: Option<String>,
+    /// The adb serial of the Android device the connection came from, when it could be told.
+    pub device: Option<String>,
 }
 
 impl AppIdentity {
@@ -179,6 +181,7 @@ pub fn combine(
             .or_else(|| resolved.and_then(|r| r.id.clone()))
             .or(from_request.id)
             .or(process_id),
+        device: resolved.and_then(|r| r.device.clone()),
     }
 }
 
@@ -267,6 +270,7 @@ mod tests {
         let bundle = AppIdentity {
             name: Some("Acme Shop".into()),
             id: Some("com.acme.shop".into()),
+            ..Default::default()
         };
         let ua = h("User-Agent", "AcmeShopDebug/1 CFNetwork/1");
         let c = combine(Some(&bundle), None, &ua, Some("AcmeShop"), false);
@@ -285,6 +289,7 @@ mod tests {
         let pkg = AppIdentity {
             name: None,
             id: Some("com.acme.shop".into()),
+            ..Default::default()
         };
         let c = combine(
             None,

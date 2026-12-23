@@ -9,6 +9,7 @@ extension FfiPaused: @retroactive Identifiable {
 /// else waiting. It takes over the window while something is held.
 struct BreakpointScreen: View {
     @Environment(TrafficStore.self) private var store
+    @Environment(\.colorScheme) private var scheme
     @State private var picked: String?
 
     private var item: FfiPaused? {
@@ -22,9 +23,9 @@ struct BreakpointScreen: View {
                 HStack(alignment: .top, spacing: 0) {
                     queue(item)
                         .frame(width: 260)
-                        .background(Theme.panel)
+                        .background(Theme.sidebar)
                         .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
-                    BreakpointEditor(item: item).id(item.id)
+                    BreakpointEditor(item: item).id(item.id).background(Theme.canvas)
                 }
             }
         }
@@ -36,9 +37,9 @@ struct BreakpointScreen: View {
                 Image(systemName: "pause.fill").font(.system(size: 11))
                 Text("Paused · \(item.response ? "Response" : "Request")").font(.system(size: 12, weight: .semibold))
             }
-            .foregroundStyle(Theme.paused)
+            .foregroundStyle(Theme.onHeldPill)
             .padding(.horizontal, 10).frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.paused.opacity(0.16)))
+            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.heldPill))
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(item.method) \(path(item))").font(.system(size: 14, weight: .semibold, design: .monospaced)).lineLimit(1)
                 Text("matched “\(item.rule)”").font(.system(size: 12)).foregroundStyle(Theme.muted)
@@ -47,8 +48,8 @@ struct BreakpointScreen: View {
             Text("The app waits until you continue or abort.").font(.system(size: 12)).foregroundStyle(Theme.muted)
         }
         .padding(.leading, 78).padding(.trailing, 22).padding(.vertical, 14)
-        .background(Theme.paused.opacity(0.09).blended(over: Theme.panel))
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+        .background(Theme.heldBanner)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.heldBannerLine).frame(height: 1) }
     }
 
     private func queue(_ current: FfiPaused) -> some View {
@@ -63,16 +64,16 @@ struct BreakpointScreen: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 10).padding(.vertical, 9)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(on ? Theme.selection : .clear))
-                    .overlay(alignment: .leading) { if on { Rectangle().fill(Theme.accent).frame(width: 2) } }
+                    .background(RoundedRectangle(cornerRadius: 8).fill(on ? Theme.heldItem : Theme.button))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(on ? Theme.heldItemLine : Theme.lightLine))
+                    .overlay(alignment: .leading) { if on, scheme == .dark { SelectionBar() } }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
             Spacer()
             Button { for p in store.paused { store.resumePaused(p, edit: nil) } } label: {
-                Text("Continue all").frame(maxWidth: .infinity).font(.system(size: 13, weight: .medium)).frame(height: 32)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
+                Text("Continue all").frame(maxWidth: .infinity).font(.system(size: 13, weight: .medium)).frame(height: 32).buttonFace()
             }
             .buttonStyle(.plain)
         }
@@ -84,11 +85,6 @@ struct BreakpointScreen: View {
         guard let u = URL(string: p.url) else { return p.url }
         return u.path.isEmpty ? "/" : u.path
     }
-}
-
-private extension Color {
-    /// A translucent tint laid over a base colour.
-    func blended(over base: Color) -> some View { base.overlay(self) }
 }
 
 private struct HeaderRow: Identifiable {
@@ -132,13 +128,13 @@ private struct BreakpointEditor: View {
                 labelled("Method") {
                     Text(item.method).font(.system(size: 12, weight: .semibold, design: .monospaced))
                         .padding(.horizontal, 10).frame(width: 90, height: 36, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
                 }
                 labelled("URL") {
                     Text(item.url).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                         .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.accent))
                 }
                 if item.response {
@@ -146,7 +142,7 @@ private struct BreakpointEditor: View {
                         TextField("200", text: $status).textFieldStyle(.plain)
                             .font(.system(size: 12, weight: .semibold, design: .monospaced))
                             .padding(.horizontal, 10).frame(width: 80, height: 36)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised))
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Theme.raised).cardShadow())
                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
                     }
                 }
@@ -162,7 +158,8 @@ private struct BreakpointEditor: View {
                 Button { store.abortPaused(item) } label: {
                     Text("Abort").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.s5xx)
                         .padding(.horizontal, 14).frame(height: 36)
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.s5xx.opacity(0.45)))
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.button).cardShadow())
+                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.s5xx.edge))
                 }
                 .buttonStyle(.plain)
                 .help("The app gets an error instead")
@@ -170,7 +167,7 @@ private struct BreakpointEditor: View {
                 Text("⌘↩ Execute · ⌥⌘↩ Continue unchanged").font(.system(size: 12)).foregroundStyle(Theme.faint)
                 Button { store.resumePaused(item, edit: nil) } label: {
                     Text("Continue unchanged").font(.system(size: 13, weight: .medium)).padding(.horizontal, 14).frame(height: 36)
-                        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised))
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.raised).cardShadow())
                         .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.line2))
                 }
                 .buttonStyle(.plain)
@@ -179,7 +176,6 @@ private struct BreakpointEditor: View {
                     .buttonStyle(AccentButtonStyle(height: 36))
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(!changed)
-                    .opacity(changed ? 1 : 0.5)
             }
             .padding(.top, 14)
             .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
@@ -200,7 +196,7 @@ private struct BreakpointEditor: View {
                 Text("Headers").font(.system(size: 12.5, weight: .semibold))
                 Spacer()
                 Button("+ Add header") { rows.append(HeaderRow(name: "", value: "", original: nil)) }
-                    .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.accent)
+                    .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.link)
             }
             ScrollView {
                 VStack(spacing: 0) {
@@ -220,7 +216,7 @@ private struct BreakpointEditor: View {
                             }
                             .buttonStyle(.plain).help(r.removed ? "Keep this header" : "Remove this header")
                         }
-                        .background(r.edited && !r.removed ? Theme.accent.opacity(0.09) : .clear)
+                        .background(r.edited && !r.removed ? Theme.accent.wash : .clear)
                         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
                     }
                 }
@@ -240,7 +236,7 @@ private struct BreakpointEditor: View {
                     Text(ok ? "Valid JSON" : "Not valid JSON")
                         .font(.system(size: 11)).foregroundStyle(ok ? Theme.s2xx : Theme.s4xx)
                         .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(RoundedRectangle(cornerRadius: 4).fill((ok ? Theme.s2xx : Theme.s4xx).opacity(0.14)))
+                        .background(RoundedRectangle(cornerRadius: 4).fill((ok ? Theme.s2xx : Theme.s4xx).tint))
                 }
                 Spacer()
                 Button("Format") { reformat(pretty: true) }.buttonStyle(.plain)
@@ -249,17 +245,19 @@ private struct BreakpointEditor: View {
             }
             .font(.system(size: 12)).foregroundStyle(Theme.muted)
             if item.bodyIsText {
-                TextEditor(text: $bodyText)
-                    .font(.system(size: 12, design: .monospaced))
-                    .scrollContentBackground(.hidden)
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
+                JSONEditor(text: $bodyText) {
+                    TextEditor(text: $bodyText)
+                        .font(.system(size: 12, design: .monospaced))
+                        .scrollContentBackground(.hidden)
+                        .padding(10)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised).cardShadow())
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
+                }
             } else {
                 Text("Binary body — it is sent unchanged.")
                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+                    .well(10)
             }
         }
     }

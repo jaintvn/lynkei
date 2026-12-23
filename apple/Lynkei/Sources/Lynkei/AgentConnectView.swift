@@ -114,10 +114,10 @@ struct AgentConnectView: View {
                     }
                 }
                 Spacer()
-                Toggle("", isOn: $access.enabled).toggleStyle(.switch).labelsHidden()
+                Toggle("", isOn: $access.enabled).toggleStyle(.switch).tint(Theme.control).labelsHidden()
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised))
+            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.raised).cardShadow())
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
 
             step(1, "Add this server to your agent",
@@ -154,7 +154,7 @@ struct AgentConnectView: View {
         }
         .padding(20)
         .frame(width: 600)
-        .background(Theme.panel)
+        .background(Theme.sheet)
         .onAppear { portText = String(access.port) }
     }
 
@@ -168,12 +168,12 @@ struct AgentConnectView: View {
     }
 
     private var statusDot: some View {
-        Circle().fill(access.state == .running ? Theme.s2xx : (access.state == .off ? Theme.faint : Theme.s5xx)).frame(width: 9, height: 9)
+        Circle().fill(access.state == .running ? Theme.s2xx.solid : (access.state == .off ? Theme.faint : Theme.s5xx.solid)).frame(width: 9, height: 9)
     }
 
     private func step<Content: View>(_ n: Int, _ title: String, _ detail: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("\(n)").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.accent)
+            Text("\(n)").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.link)
                 .frame(width: 22, height: 22).background(Circle().fill(Theme.selection))
             VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.system(size: 13, weight: .semibold))

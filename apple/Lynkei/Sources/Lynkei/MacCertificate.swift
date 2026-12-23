@@ -83,7 +83,7 @@ struct MacCertificateCard: View {
                 Image(systemName: "laptopcomputer")
                     .font(.system(size: 18))
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Theme.tile))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("THIS MAC").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -110,12 +110,12 @@ struct MacCertificateCard: View {
             HStack {
                 Text("Adds it to your login keychain. macOS asks for your password.").font(.system(size: 11.5)).foregroundStyle(Theme.faint)
                 Spacer()
-                Button("Show file") { cert.revealFile() }.buttonStyle(.plain).font(.system(size: 11.5)).foregroundStyle(Theme.accent)
+                Button("Show file") { cert.revealFile() }.buttonStyle(.plain).font(.system(size: 11.5)).foregroundStyle(Theme.link)
             }
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.raised).cardShadow())
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line))
         .onAppear { cert.refresh() }
     }

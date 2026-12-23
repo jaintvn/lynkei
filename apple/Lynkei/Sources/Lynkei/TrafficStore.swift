@@ -38,15 +38,23 @@ final class TrafficStore {
     /// Show only one endpoint (an `Analytics.endpointKey`), chosen from the sidebar or the Endpoints screen.
     var endpointFilter: String? { didSet { revision &+= 1 } }
     var focusMode = true { didSet { revision &+= 1 } }
+    /// Named sets of favourites (see `Favourites.swift`), and the one being looked at on its own.
+    var favGroups: [FavGroup] = FavGroup.load() { didSet { FavGroup.save(favGroups); revision &+= 1 } }
+    var focusedGroup: UUID? { didSet { revision &+= 1 } }
     var hasFavourites: Bool { !favApps.isEmpty || !favEndpoints.isEmpty || !favHosts.isEmpty }
     func isFavourite(_ t: FfiTransaction) -> Bool {
         favApps.contains(Analytics.appName(t)) || favEndpoints.contains(Analytics.endpointKey(t)) || favHosts.contains(t.host)
     }
-    func toggleFavApp(_ name: String) { if favApps.contains(name) { favApps.remove(name) } else { favApps.insert(name) } }
-    func toggleFavHost(_ host: String) { if favHosts.contains(host) { favHosts.remove(host) } else { favHosts.insert(host) } }
+    func toggleFavApp(_ name: String) {
+        if favApps.remove(name) != nil { forgetFromGroups(.app(name)) } else { favApps.insert(name) }
+    }
+    func toggleFavHost(_ host: String) {
+        if favHosts.remove(host) != nil { forgetFromGroups(.host(host)) } else { favHosts.insert(host) }
+    }
 
     /// Lists one endpoint and shows its newest call in the inspector.
     func showEndpoint(_ key: String) {
+        leaveGroupUnlessItContains { Analytics.endpointKey($0) == key }
         endpointFilter = key
         search = ""
         selection = transactions.last { Analytics.endpointKey($0) == key }?.id
@@ -55,13 +63,16 @@ final class TrafficStore {
 
     /// Lists one domain and shows its newest call in the inspector.
     func showHost(_ host: String) {
+        leaveGroupUnlessItContains { $0.host == host }
         endpointFilter = nil
         search = "host:\(host)"
         selection = transactions.last { $0.host == host }?.id
         if focusMode && hasFavourites { focusMode = false }
     }
 
-    func toggleFavEndpoint(_ key: String) { if favEndpoints.contains(key) { favEndpoints.remove(key) } else { favEndpoints.insert(key) } }
+    func toggleFavEndpoint(_ key: String) {
+        if favEndpoints.remove(key) != nil { forgetFromGroups(.endpoint(key)) } else { favEndpoints.insert(key) }
+    }
     /// Only favourites, if there are any (the island always works this way).
     func favouritesOnly(_ rows: [FfiTransaction]) -> [FfiTransaction] { hasFavourites ? rows.filter(isFavourite) : rows }
     /// The island shows favourites only (the default) or everything. With no favourites set there is
@@ -246,9 +257,11 @@ final class TrafficStore {
 
     /// Keeps the calls from the chosen app and device (no filter set: all of them).
     func scope(_ rows: [FfiTransaction]) -> [FfiTransaction] {
-        guard appFilter != nil || deviceFilter != nil || endpointFilter != nil || (focusMode && hasFavourites) else { return rows }
+        let group = activeGroup
+        guard appFilter != nil || deviceFilter != nil || endpointFilter != nil || group != nil || (focusMode && hasFavourites) else { return rows }
         return rows.filter { t in
-            (!(focusMode && hasFavourites) || isFavourite(t))
+            // A focused group is narrower than "all favourites", so it takes its place.
+            (group.map { isIn($0, t) } ?? (!(focusMode && hasFavourites) || isFavourite(t)))
                 && (endpointFilter == nil || Analytics.endpointKey(t) == endpointFilter)
                 && (appFilter == nil || Analytics.appName(t) == appFilter) && (deviceFilter == nil || Analytics.deviceLabel(t) == deviceFilter)
         }

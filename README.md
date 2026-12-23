@@ -41,7 +41,15 @@ An open-source, Charles-class HTTP(S) debugging proxy for mobile and web develop
 | 🔬 **Compare two builds** | Record the same flow on the old and the new build and see what changed: calls that now fail, fields that disappeared, slower or bigger responses. Also from the command line, for CI. |
 | 🎬 **Scenarios** | Record a flow once, then replay it offline as mock rules: demos and UI tests that need no server, the same files for the app, the command line and AI agents. |
 | 🤖 **Built for AI agents** | A bundled MCP server lets Claude Code, Cursor or any MCP client connect a device, read traffic and add rules. |
+| 🌗 **Light and dark** | A theme made for each, the Dynamic Island included. Pick System, Light or Dark in Settings (⌘,). |
 | 🪶 **Native and fast** | A Rust engine under a SwiftUI app. Crash-safe: your Mac's proxy settings are restored even if Lynkei dies. |
+
+---
+
+<div align="center">
+<img src="docs/screenshots/traffic-light.png" alt="Lynkei in the light theme: the traffic list with a failing checkout call open in the inspector" width="920" />
+<br/><sub>The same app in the light theme. Press <b>⌘,</b> to choose System, Light or Dark; System follows your Mac.</sub>
+</div>
 
 ---
 
